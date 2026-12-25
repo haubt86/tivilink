@@ -169,7 +169,6 @@
   .yt-shield.dimmed {
     background: rgba(10, 10, 10, 0.9);
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
-    padding: 16px; text-align: center;
   }
   .yt-shield .pause-btn {
     display: none; width: 72px; height: 72px; border-radius: 50%;
@@ -178,7 +177,7 @@
     box-shadow: 0 8px 28px rgba(255, 0, 51, 0.45);
   }
   .yt-shield.dimmed .pause-btn { display: flex; }
-  .yt-shield .pause-txt { display: none; color: #fff; font-size: 15px; font-weight: 700; }
+  .yt-shield .pause-txt { display: none; color: #fff; font-size: 16px; font-weight: 700; }
   .yt-shield.dimmed .pause-txt { display: block; }
   .yt-ctrl {
     position: absolute; left: 0; right: 0; bottom: 0; z-index: 20;
@@ -225,7 +224,7 @@
   }
   .player-float.remote-full .mini-bar { display: flex; background: rgba(15, 15, 15, 0.9); }
 
-  /* MODAL API KEY & PERMISSION */
+  /* MODAL API KEY */
   .modal-bg {
     position: fixed; inset: 0; background: rgba(0,0,0,0.72);
     z-index: 10000; display: none; align-items: center; justify-content: center;
@@ -233,7 +232,7 @@
   .modal-bg.open { display: flex; }
   .modal-box {
     background: #181818; border: 1px solid #333; border-radius: 16px;
-    padding: 24px; width: 400px; max-width: 92vw; display: flex; flex-direction: column; gap: 12px;
+    padding: 24px; width: 400px; display: flex; flex-direction: column; gap: 12px;
   }
   .modal-box input {
     width: 100%; height: 40px; border-radius: 10px; border: 1px solid #3a3a3a;
@@ -357,27 +356,12 @@
     <div class="modal-box" onclick="event.stopPropagation()">
       <h3>⚙ Cấu hình YouTube Data API v3 Key</h3>
       <p style="font-size:13px;color:#aaa;line-height:1.4;">
-        Dùng để tìm kiếm & xem danh sách video của kênh (miễn phí 100 lượt tìm/ngày). Lưu trực tiếp trên trình duyệt của bạn.
+        Dùng để tìm kiếm & xem danh sách video của kênh (miễn phí 10.000 điểm/ngày). Lưu trực tiếp trên trình duyệt của bạn.
       </p>
       <input id="apiKeyInput" type="password" placeholder="Dán API Key (bắt đầu bằng AIza...)" />
       <div style="display:flex;gap:8px;justify-content:flex-end;">
         <button class="nav-pill" onclick="document.getElementById('keyModal').classList.remove('open')">Đóng</button>
         <button class="nav-pill" style="background:#ff0033;" onclick="saveApiKey()">Lưu Key</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL XIN QUYỀN ÂM THANH & MICRO -->
-  <div class="modal-bg" id="permModal">
-    <div class="modal-box" style="text-align:center; align-items:center;">
-      <h3>🔊 Bật Âm thanh & Micro</h3>
-      <p style="font-size:13px; color:#aaa; line-height:1.5;">
-        Để tự động phát video có tiếng và dùng tìm kiếm bằng giọng nói, bạn vui lòng bấm nút bên dưới và chọn <b>Cho phép (Allow)</b>.
-      </p>
-      <p id="permStatus" style="font-size:13px; color:#fbbf24; min-height:18px;"></p>
-      <div style="display:flex; gap:10px; justify-content:center; width:100%;">
-        <button class="nav-pill" onclick="closePermModal(true)">Để sau</button>
-        <button class="nav-pill" style="background:#ff0033;" onclick="enableAudioAndMic()">✅ Cho phép ngay</button>
       </div>
     </div>
   </div>
@@ -446,63 +430,6 @@
     return m ? m[1] : null;
   }
 
-  // ==================== XIN QUYỀN ÂM THANH & MICRO (LƯU VĨNH VIỄN TRONG localStorage) ====================
-  async function checkAndShowPermModal() {
-    if (localStorage.getItem("yt_perm_prompted") === "1") return;
-    if (navigator.permissions && navigator.permissions.query) {
-      try {
-        const res = await navigator.permissions.query({ name: "microphone" });
-        if (res.state === "granted") {
-          localStorage.setItem("yt_perm_prompted", "1");
-          return;
-        }
-      } catch (e) {}
-    }
-    document.getElementById("permModal").classList.add("open");
-  }
-
-  function closePermModal(markDone = true) {
-    if (markDone) localStorage.setItem("yt_perm_prompted", "1");
-    document.getElementById("permModal").classList.remove("open");
-  }
-
-  async function enableAudioAndMic() {
-    const statusEl = document.getElementById("permStatus");
-    statusEl.textContent = "Đang kích hoạt...";
-    statusEl.style.color = "#fbbf24";
-
-    try {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (AudioCtx) {
-        const ctx = new AudioCtx();
-        if (ctx.state === "suspended") await ctx.resume();
-      }
-      if (ytReady && ytPlayer) {
-        ytPlayer.unMute();
-        ytPlayer.setVolume(db.settings.volume || 80);
-      }
-    } catch (e) {}
-
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      statusEl.textContent = "Trình duyệt/kết nối hiện tại không hỗ trợ Micro (cần HTTPS hoặc localhost).";
-      statusEl.style.color = "#f87171";
-      setTimeout(() => closePermModal(true), 2000);
-      return;
-    }
-
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      stream.getTracks().forEach(t => t.stop());
-      statusEl.textContent = "✅ Đã bật âm thanh & Micro thành công!";
-      statusEl.style.color = "#4ade80";
-      setTimeout(() => closePermModal(true), 800);
-    } catch (err) {
-      statusEl.textContent = "⚠️ Chưa bật được Micro (có thể máy chưa cắm mic hoặc bạn đã chặn).";
-      statusEl.style.color = "#fbbf24";
-      setTimeout(() => closePermModal(true), 2200);
-    }
-  }
-
   // ==================== API KEY MODAL ====================
   function openKeyModal() {
     document.getElementById("apiKeyInput").value = db.apiKey;
@@ -542,27 +469,18 @@
     }));
   }
 
-  // ==================== PLAYER CONTROLS (PHÁT TỨC THÌ, KHÔNG DELAY) ====================
+  // ==================== PLAYER CONTROLS ====================
   function applySavedVolume() {
     if (!ytReady || !ytPlayer) return;
-    try {
-      ytPlayer.setVolume(db.settings.volume);
-      if (db.settings.muted) ytPlayer.mute(); else ytPlayer.unMute();
-    } catch (e) {}
+    ytPlayer.setVolume(db.settings.volume);
+    if (db.settings.muted) ytPlayer.mute(); else ytPlayer.unMute();
     ytVol.value = db.settings.muted ? 0 : db.settings.volume;
     ytMuteBtn.textContent = db.settings.muted ? "🔇" : "🔊";
   }
   function toggleYtPlay() {
-    if (!ytReady || !ytPlayer) {
-      if (currentVideo?.id) safeLoadVideo(currentVideo.id);
-      return;
-    }
-    try {
-      if (ytPlayer.getPlayerState() === YT.PlayerState.PLAYING) ytPlayer.pauseVideo();
-      else ytPlayer.playVideo();
-    } catch (e) {
-      if (currentVideo?.id) safeLoadVideo(currentVideo.id);
-    }
+    if (!ytReady || !ytPlayer) return;
+    if (ytPlayer.getPlayerState() === YT.PlayerState.PLAYING) ytPlayer.pauseVideo();
+    else ytPlayer.playVideo();
   }
   function toggleYtMute() {
     if (!ytReady || !ytPlayer) return;
@@ -620,113 +538,37 @@
     } catch (e) {}
   }, 500);
 
-  function loadYtApiScript() {
-    if (window.YT && window.YT.Player) {
-      initYtPlayer();
-      return;
-    }
-    if (!document.querySelector('script[src*="youtube.com/iframe_api"]')) {
-      const s = document.createElement("script");
-      s.src = "https://www.youtube.com/iframe_api";
-      s.async = true;
-      document.head.appendChild(s);
-    }
-  }
-
-  function initYtPlayer() {
-    const stage = document.getElementById("playerStage");
-    if (!stage) return;
-
-    let holder = document.getElementById("yt-player");
-    if (holder && holder.tagName === "IFRAME" && ytReady && ytPlayer) return;
-
-    ytReady = false;
-    try { if (ytPlayer && typeof ytPlayer.destroy === "function") ytPlayer.destroy(); } catch (e) {}
-
-    holder = document.getElementById("yt-player");
-    if (!holder) {
-      holder = document.createElement("div");
-      holder.id = "yt-player";
-      stage.prepend(holder);
-    }
-
-    const vars = {
-      autoplay: 1, controls: 0, disablekb: 1, rel: 0,
-      modestbranding: 1, iv_load_policy: 3, cc_load_policy: 0,
-      playsinline: 1
-    };
-    if (window.location.origin && /^https?:\/\//.test(window.location.origin)) {
-      vars.origin = window.location.origin;
-    }
-
+  function onYouTubeIframeAPIReady() {
     ytPlayer = new YT.Player("yt-player", {
-      host: "https://www.youtube.com",
-      playerVars: vars,
+      host: "https://www.youtube-nocookie.com",
+      playerVars: {
+        autoplay: 1, controls: 0, disablekb: 1, rel: 0,
+        modestbranding: 1, iv_load_policy: 3, cc_load_policy: 0,
+        playsinline: 1, origin: window.location.origin
+      },
       events: {
         onReady: () => {
-          ytReady = true;
-          applySavedVolume();
-          if (pendingVideoId) {
-            const vid = pendingVideoId;
-            pendingVideoId = null;
-            ytPlayer.loadVideoById({ videoId: vid, startSeconds: 0 });
-            ytPlayer.playVideo();
-          }
+          ytReady = true; applySavedVolume();
+          if (pendingVideoId) { ytPlayer.loadVideoById(pendingVideoId); pendingVideoId = null; }
         },
         onStateChange: (e) => {
           if (e.data === YT.PlayerState.PLAYING) {
-            ytShield.classList.remove("dimmed");
-            ytCtrl.classList.remove("always");
-            ytPlayBtn.textContent = "⏸";
+            ytShield.classList.remove("dimmed"); ytCtrl.classList.remove("always"); ytPlayBtn.textContent = "⏸";
             applySavedVolume();
             if (!ccEnabled) try { ytPlayer.unloadModule("captions"); } catch (err) {}
           } else if (e.data === YT.PlayerState.PAUSED) {
             pauseTxt.textContent = "Đã tạm dừng — Bấm để phát tiếp";
-            ytShield.classList.add("dimmed");
-            ytCtrl.classList.add("always");
-            ytPlayBtn.textContent = "▶";
+            ytShield.classList.add("dimmed"); ytCtrl.classList.add("always"); ytPlayBtn.textContent = "▶";
           } else if (e.data === YT.PlayerState.ENDED) {
             if (db.settings.autoNext) playNextInHistory();
             else {
               pauseTxt.textContent = "Video đã kết thúc — Bấm để xem lại";
-              ytShield.classList.add("dimmed");
-              ytCtrl.classList.add("always");
-              ytPlayBtn.textContent = "▶";
+              ytShield.classList.add("dimmed"); ytCtrl.classList.add("always"); ytPlayBtn.textContent = "▶";
             }
           }
-        },
-        onError: (e) => {
-          let msg = `Không phát được video (mã lỗi ${e.data})`;
-          if (e.data === 101 || e.data === 150) msg = "Video bị chủ kênh chặn nhúng ngoài YouTube";
-          else if (e.data === 100) msg = "Video không tồn tại hoặc đã bị ẩn";
-          pauseTxt.textContent = msg + " — Bấm ↗ Mở YouTube";
-          ytShield.classList.add("dimmed");
-          ytCtrl.classList.add("always");
-          ytPlayBtn.textContent = "▶";
         }
       }
     });
-  }
-
-  window.onYouTubeIframeAPIReady = function() {
-    initYtPlayer();
-  };
-
-  function safeLoadVideo(videoId) {
-    const el = document.getElementById("yt-player");
-    if (ytReady && ytPlayer && typeof ytPlayer.loadVideoById === "function" && el?.tagName === "IFRAME") {
-      try {
-        ytPlayer.loadVideoById({ videoId: videoId, startSeconds: 0 });
-        ytPlayer.playVideo();
-        applySavedVolume();
-      } catch (e) {
-        pendingVideoId = videoId;
-        initYtPlayer();
-      }
-      return;
-    }
-    pendingVideoId = videoId;
-    loadYtApiScript();
   }
 
   // ==================== VOICE SEARCH (CHROME / EDGE) ====================
@@ -914,8 +756,8 @@
     document.getElementById("miniTitle").textContent = v.title;
     document.getElementById("watchMeta").innerHTML = `<span class="channel-link" id="wcl">${escapeHtml(v.channel || "YouTube")}</span>`;
     document.getElementById("wcl").onclick = () => { if (v.channelId) openChannel(v.channelId, v.channel); };
-
-    safeLoadVideo(v.id);
+    if (ytReady && ytPlayer?.loadVideoById) { ytPlayer.loadVideoById(v.id); applySavedVolume(); }
+    else pendingVideoId = v.id;
 
     const now = new Date().toLocaleString("vi-VN");
     const found = db.history.find(x => x.id === v.id);
@@ -954,7 +796,7 @@
   }
   function showMostWatchedGrid() { setView("top"); renderGrid(db.history, true); }
 
-  // ==================== KHỞI TẠO ====================
+  // KHỞI TẠO
   document.getElementById("autoNext").checked = db.settings.autoNext;
   const chipBar = document.getElementById("chips");
   const sideCats = document.getElementById("sideCats");
@@ -971,13 +813,6 @@
   if (db.apiKey) selectCategory("Tất cả");
   else document.getElementById("videoGrid").innerHTML =
     `<div class="empty">Chưa nhập <b>YouTube API Key</b>.<br>Bấm nút <b>⚙ API Key</b> ở góc phải để tìm kiếm,<br>hoặc dán trực tiếp <b>link YouTube</b> vào ô tìm kiếm để xem ngay!</div>`;
-
-  window.addEventListener("DOMContentLoaded", () => {
-    setTimeout(checkAndShowPermModal, 400);
-    setTimeout(() => {
-      if (!window.YT || !window.YT.Player) loadYtApiScript();
-    }, 800);
-  });
 </script>
 </body>
 </html>
