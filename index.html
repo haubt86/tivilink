@@ -224,7 +224,7 @@
   }
   .player-float.remote-full .mini-bar { display: flex; background: rgba(15, 15, 15, 0.9); }
 
-  /* MODAL API KEY */
+  /* MODAL API KEY & PERMISSION */
   .modal-bg {
     position: fixed; inset: 0; background: rgba(0,0,0,0.72);
     z-index: 10000; display: none; align-items: center; justify-content: center;
@@ -232,7 +232,7 @@
   .modal-bg.open { display: flex; }
   .modal-box {
     background: #181818; border: 1px solid #333; border-radius: 16px;
-    padding: 24px; width: 400px; display: flex; flex-direction: column; gap: 12px;
+    padding: 24px; width: 400px; max-width: 92vw; display: flex; flex-direction: column; gap: 12px;
   }
   .modal-box input {
     width: 100%; height: 40px; border-radius: 10px; border: 1px solid #3a3a3a;
@@ -366,6 +366,21 @@
     </div>
   </div>
 
+  <!-- MODAL XIN QUYỀN ÂM THANH & MICRO -->
+  <div class="modal-bg" id="permModal">
+    <div class="modal-box" style="text-align:center; align-items:center;">
+      <h3>🔊 Bật Âm thanh & Micro</h3>
+      <p style="font-size:13px; color:#aaa; line-height:1.5;">
+        Để tự động phát video có tiếng và dùng tìm kiếm bằng giọng nói, bạn vui lòng bấm nút bên dưới và chọn <b>Cho phép (Allow)</b>.
+      </p>
+      <p id="permStatus" style="font-size:13px; color:#fbbf24; min-height:18px;"></p>
+      <div style="display:flex; gap:10px; justify-content:center; width:100%;">
+        <button class="nav-pill" onclick="closePermModal(true)">Để sau</button>
+        <button class="nav-pill" style="background:#ff0033;" onclick="enableAudioAndMic()">✅ Cho phép ngay</button>
+      </div>
+    </div>
+  </div>
+
 <script src="https://www.youtube.com/iframe_api"></script>
 <script>
   const STORE_KEY = "yt_web_mini_v1";
@@ -429,6 +444,64 @@
     const m = s.match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([a-zA-Z0-9_-]{11})/);
     return m ? m[1] : null;
   }
+
+  // ==================== XIN QUYỀN ÂM THANH & MICRO KHI MỞ TRANG ====================
+  async function checkAndShowPermModal() {
+    if (sessionStorage.getItem("yt_perm_prompted") === "1") return;
+    if (navigator.permissions && navigator.permissions.query) {
+      try {
+        const res = await navigator.permissions.query({ name: "microphone" });
+        if (res.state === "granted") return;
+      } catch (e) {}
+    }
+    document.getElementById("permModal").classList.add("open");
+  }
+
+  function closePermModal(markDone = true) {
+    if (markDone) sessionStorage.setItem("yt_perm_prompted", "1");
+    document.getElementById("permModal").classList.remove("open");
+  }
+
+  async function enableAudioAndMic() {
+    const statusEl = document.getElementById("permStatus");
+    statusEl.textContent = "Đang kích hoạt...";
+    statusEl.style.color = "#fbbf24";
+
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) {
+        const ctx = new AudioCtx();
+        if (ctx.state === "suspended") await ctx.resume();
+      }
+      if (ytReady && ytPlayer) {
+        ytPlayer.unMute();
+        ytPlayer.setVolume(db.settings.volume || 80);
+      }
+    } catch (e) {}
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      statusEl.textContent = "Trình duyệt/kết nối hiện tại không hỗ trợ Micro (cần HTTPS hoặc localhost).";
+      statusEl.style.color = "#f87171";
+      setTimeout(() => closePermModal(true), 2000);
+      return;
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream.getTracks().forEach(t => t.stop());
+      statusEl.textContent = "✅ Đã bật âm thanh & Micro thành công!";
+      statusEl.style.color = "#4ade80";
+      setTimeout(() => closePermModal(true), 800);
+    } catch (err) {
+      statusEl.textContent = "⚠️ Chưa bật được Micro (có thể máy chưa cắm mic hoặc bạn đã chặn).";
+      statusEl.style.color = "#fbbf24";
+      setTimeout(() => closePermModal(true), 2200);
+    }
+  }
+
+  window.addEventListener("DOMContentLoaded", () => {
+    setTimeout(checkAndShowPermModal, 400);
+  });
 
   // ==================== API KEY MODAL ====================
   function openKeyModal() {
