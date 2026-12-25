@@ -447,7 +447,7 @@
 
   // ==================== XIN QUYỀN ÂM THANH & MICRO KHI MỞ TRANG ====================
   async function checkAndShowPermModal() {
-    if (sessionStorage.getItem("yt_perm_prompted") === "1") return;
+    if (localStorage.getItem("yt_perm_prompted") === "1") return;
     if (navigator.permissions && navigator.permissions.query) {
       try {
         const res = await navigator.permissions.query({ name: "microphone" });
@@ -458,7 +458,7 @@
   }
 
   function closePermModal(markDone = true) {
-    if (markDone) sessionStorage.setItem("yt_perm_prompted", "1");
+    if (markDone) localStorage.setItem("yt_perm_prompted", "1");
     document.getElementById("permModal").classList.remove("open");
   }
 
