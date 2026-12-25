@@ -382,6 +382,7 @@
     </div>
   </div>
 
+<script src="https://www.youtube.com/iframe_api"></script>
 <script>
   const STORE_KEY = "yt_web_mini_v1";
   const HOME_CATEGORIES = {
@@ -417,7 +418,6 @@
   }
 
   let ytPlayer = null, ytReady = false, pendingVideoId = null, currentVideo = null;
-  let ytCheckTimer = null;
   let currentMode = "home", chId = "", chName = "", isRemoteFull = false;
   let isSeeking = false, ccEnabled = false, recognizer = null, isListening = false;
 
@@ -542,7 +542,7 @@
     }));
   }
 
-  // ==================== PLAYER CONTROLS & CHỐNG KẸT DIV ====================
+  // ==================== PLAYER CONTROLS (PHÁT TỨC THÌ, KHÔNG DELAY) ====================
   function applySavedVolume() {
     if (!ytReady || !ytPlayer) return;
     try {
@@ -669,13 +669,12 @@
           if (pendingVideoId) {
             const vid = pendingVideoId;
             pendingVideoId = null;
-            ytPlayer.loadVideoById(vid);
+            ytPlayer.loadVideoById({ videoId: vid, startSeconds: 0 });
             ytPlayer.playVideo();
           }
         },
         onStateChange: (e) => {
           if (e.data === YT.PlayerState.PLAYING) {
-            clearTimeout(ytCheckTimer);
             ytShield.classList.remove("dimmed");
             ytCtrl.classList.remove("always");
             ytPlayBtn.textContent = "⏸";
@@ -697,7 +696,6 @@
           }
         },
         onError: (e) => {
-          clearTimeout(ytCheckTimer);
           let msg = `Không phát được video (mã lỗi ${e.data})`;
           if (e.data === 101 || e.data === 150) msg = "Video bị chủ kênh chặn nhúng ngoài YouTube";
           else if (e.data === 100) msg = "Video không tồn tại hoặc đã bị ẩn";
@@ -715,34 +713,20 @@
   };
 
   function safeLoadVideo(videoId) {
-    clearTimeout(ytCheckTimer);
-    if (window.YT && window.YT.Player && ytReady && ytPlayer?.loadVideoById) {
-      ytPlayer.loadVideoById(videoId);
-      applySavedVolume();
-    } else {
-      pendingVideoId = videoId;
-      loadYtApiScript();
-    }
-
-    // Sau 4 giây nếu vẫn kẹt ở DIV hoặc chưa load thì tự ép reset lại player
-    ytCheckTimer = setTimeout(() => {
-      const el = document.getElementById("yt-player");
-      if (!el || el.tagName === "DIV") {
-        pendingVideoId = videoId;
-        loadYtApiScript();
-        return;
-      }
+    const el = document.getElementById("yt-player");
+    if (ytReady && ytPlayer && typeof ytPlayer.loadVideoById === "function" && el?.tagName === "IFRAME") {
       try {
-        const st = ytPlayer?.getPlayerState ? ytPlayer.getPlayerState() : -999;
-        if (st === -1 || st === -999) {
-          pendingVideoId = videoId;
-          initYtPlayer();
-        }
+        ytPlayer.loadVideoById({ videoId: videoId, startSeconds: 0 });
+        ytPlayer.playVideo();
+        applySavedVolume();
       } catch (e) {
         pendingVideoId = videoId;
         initYtPlayer();
       }
-    }, 4000);
+      return;
+    }
+    pendingVideoId = videoId;
+    loadYtApiScript();
   }
 
   // ==================== VOICE SEARCH (CHROME / EDGE) ====================
@@ -794,7 +778,6 @@
 
   function expandMiniPlayer() { isRemoteFull = false; setView("watch"); }
   function closeMiniPlayer() {
-    clearTimeout(ytCheckTimer);
     isRemoteFull = false; currentVideo = null;
     if (ytReady && ytPlayer) try { ytPlayer.stopVideo(); } catch (e) {}
     document.getElementById("playerFloat").classList.remove("visible", "mini", "remote-full");
@@ -990,13 +973,10 @@
     `<div class="empty">Chưa nhập <b>YouTube API Key</b>.<br>Bấm nút <b>⚙ API Key</b> ở góc phải để tìm kiếm,<br>hoặc dán trực tiếp <b>link YouTube</b> vào ô tìm kiếm để xem ngay!</div>`;
 
   window.addEventListener("DOMContentLoaded", () => {
-    loadYtApiScript();
     setTimeout(checkAndShowPermModal, 400);
-    // Tự kiểm tra lại sau 1.5s nếu #yt-player vẫn là DIV
     setTimeout(() => {
-      const el = document.getElementById("yt-player");
-      if (el && el.tagName === "DIV") loadYtApiScript();
-    }, 1500);
+      if (!window.YT || !window.YT.Player) loadYtApiScript();
+    }, 800);
   });
 </script>
 </body>
