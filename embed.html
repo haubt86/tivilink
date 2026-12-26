@@ -3,13 +3,58 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
-  <style>html,body,iframe{margin:0;padding:0;width:100%;height:100%;border:0;background:#000;overflow:hidden;}</style>
+  <style>
+    html, body, #p { margin: 0; padding: 0; width: 100%; height: 100%; background: #000; overflow: hidden; }
+  </style>
 </head>
 <body>
-  <iframe id="p" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>
+  <div id="p"></div>
+  <script src="https://www.youtube.com/iframe_api"></script>
   <script>
-    const id = new URLSearchParams(location.search).get("v");
-    if (id) document.getElementById("p").src = `https://www.youtube.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0&playsinline=1`;
+    let player = null;
+    const vid = new URLSearchParams(location.search).get("v");
+
+    function onYouTubeIframeAPIReady() {
+      player = new YT.Player("p", {
+        host: "https://www.youtube.com",
+        videoId: vid || "",
+        playerVars: {
+          autoplay: 1, controls: 0, disablekb: 1, rel: 0,
+          modestbranding: 1, iv_load_policy: 3, cc_load_policy: 0, playsinline: 1
+        },
+        events: {
+          onReady: () => parent.postMessage({ type: "yt_ready" }, "*"),
+          onStateChange: (e) => parent.postMessage({ type: "yt_state", data: e.data }, "*")
+        }
+      });
+    }
+
+    // Nhận lệnh điều khiển từ YOUTUBE_PC.pyw
+    window.addEventListener("message", (e) => {
+      if (!player || !e.data || !e.data.cmd) return;
+      const d = e.data;
+      if (d.cmd === "play") player.playVideo();
+      else if (d.cmd === "pause") player.pauseVideo();
+      else if (d.cmd === "mute") player.mute();
+      else if (d.cmd === "unmute") player.unMute();
+      else if (d.cmd === "volume") player.setVolume(d.value);
+      else if (d.cmd === "seek") player.seekTo(d.value, true);
+      else if (d.cmd === "load") player.loadVideoById(d.value);
+      else if (d.cmd === "cc_on") {
+        player.loadModule("captions");
+        player.setOption("captions", "track", { languageCode: "vi" });
+      } else if (d.cmd === "cc_off") player.unloadModule("captions");
+    });
+
+    // Gửi thời gian phát về cho YOUTUBE_PC.pyw cập nhật thanh tua
+    setInterval(() => {
+      if (!player || !player.getCurrentTime) return;
+      parent.postMessage({
+        type: "yt_time",
+        cur: player.getCurrentTime() || 0,
+        dur: player.getDuration() || 0
+      }, "*");
+    }, 500);
   </script>
 </body>
 </html>
