@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Đang kết nối Remote YouTube PC...</title>
+</head>
+<body style="background:#0f0f0f;color:#fff;font-family:sans-serif;text-align:center;padding-top:20vh;">
+  <p id="msg">Đang kết nối tới PC...</p>
+  <script>
+    fetch("remote_url.json?t=" + Date.now())
+      .then(r => r.json())
+      .then(d => {
+        if (d && d.url) location.replace(d.url);
+        else document.getElementById("msg").textContent = "PC chưa bật hoặc chưa cập nhật link.";
+      })
+      .catch(() => {
+        document.getElementById("msg").textContent = "Không đọc được địa chỉ Remote.";
+      });
+  </script>
+</body>
+</html>
