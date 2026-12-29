@@ -1,923 +1,212 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-<meta charset="UTF-8" />
-<meta name="referrer" content="strict-origin-when-cross-origin" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>YouTube Web Mini</title>
-<style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body {
-    font-family: "Roboto", "Segoe UI", system-ui, sans-serif;
-    background: #0f0f0f; color: #f1f1f1;
-    width: 100%; height: 100vh; height: 100dvh;
-    display: flex; flex-direction: column; overflow: hidden;
-  }
-  header {
-    height: 60px; background: #0f0f0f; padding: 0 20px;
-    display: flex; align-items: center; justify-content: space-between;
-    gap: 16px; border-bottom: 1px solid #272727; flex-shrink: 0;
-  }
-  .logo { display: flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 800; color: #fff; cursor: pointer; flex-shrink: 0; }
-  .logo-badge {
-    background: #ff0033; color: #fff; width: 30px; height: 22px;
-    border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; font-size: 12px;
-  }
-  .menu-toggle-btn {
-    display: none; background: transparent; border: none; color: #f1f1f1;
-    font-size: 22px; cursor: pointer; padding: 6px 8px; border-radius: 8px;
-    flex-shrink: 0; align-items: center; justify-content: center;
-  }
-  .menu-toggle-btn:hover { background: #272727; }
-  .search-wrap { flex: 1; max-width: 620px; display: flex; align-items: center; min-width: 0; }
-  .search-wrap input {
-    flex: 1; min-width: 0; height: 40px; background: #121212; border: 1px solid #303030;
-    border-right: none; border-radius: 20px 0 0 20px; color: #f1f1f1;
-    padding: 0 18px; font-size: 15px; outline: none;
-  }
-  .search-wrap input:focus { border-color: #1c62b9; }
-  .search-btn {
-    height: 40px; width: 60px; background: #222; border: 1px solid #303030;
-    border-radius: 0 20px 20px 0; color: #f1f1f1; font-size: 16px; cursor: pointer; flex-shrink: 0;
-  }
-  .search-btn:hover { background: #303030; }
-  .mic-btn {
-    height: 40px; width: 40px; margin-left: 8px;
-    border-radius: 50%; border: 1px solid #303030; background: #222;
-    color: #f1f1f1; font-size: 17px; cursor: pointer; flex-shrink: 0;
-    display: inline-flex; align-items: center; justify-content: center;
-  }
-  .mic-btn:hover { background: #303030; }
-  .mic-btn.listening {
-    background: #ff0033; border-color: #ff0033;
-    animation: micPulse 1s infinite;
-  }
-  @keyframes micPulse {
-    0%, 100% { transform: scale(1); opacity: 1; }
-    50% { transform: scale(1.08); opacity: 0.85; }
-  }
-  .header-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-  .nav-pill {
-    background: #272727; color: #f1f1f1; border: none; height: 36px;
-    padding: 0 14px; border-radius: 18px; font-size: 13px; font-weight: 600;
-    cursor: pointer; white-space: nowrap;
-  }
-  .nav-pill:hover { background: #3a3a3a; }
-  .nav-pill-key { background: #1e3a8a; }
-  .nav-pill-key:hover { background: #2563eb; }
-
-  .sidebar-backdrop {
-    display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65); z-index: 900;
-  }
-  .sidebar-backdrop.open { display: block; }
-
-  .app-body { flex: 1; display: flex; min-height: 0; overflow: hidden; position: relative; }
-  aside.sidebar {
-    width: 220px; background: #0f0f0f; padding: 12px 10px; border-right: 1px solid #222;
-    display: flex; flex-direction: column; gap: 4px; flex-shrink: 0; overflow-y: auto;
-  }
-  .side-item {
-    display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 10px;
-    cursor: pointer; font-size: 14px; font-weight: 500; color: #f1f1f1;
-    background: transparent; border: none; text-align: left; width: 100%;
-  }
-  .side-item:hover, .side-item.active { background: #272727; }
-  .side-item.active { font-weight: 700; }
-  .side-divider { height: 1px; background: #272727; margin: 8px 6px; }
-  .side-heading { font-size: 13px; color: #aaa; padding: 6px 14px 4px; font-weight: 600; }
-  .fav-row { display: flex; align-items: center; gap: 2px; }
-  .fav-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 8px 10px; }
-
-  .main-content { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
-  .chips { display: flex; gap: 10px; padding: 12px 24px; background: #0f0f0f; flex-shrink: 0; overflow-x: auto; -webkit-overflow-scrolling: touch; }
-  .chips::-webkit-scrollbar { height: 0; }
-  .chip {
-    padding: 7px 14px; border-radius: 8px; border: none; background: #272727;
-    color: #f1f1f1; font-size: 14px; font-weight: 500; cursor: pointer; white-space: nowrap; flex-shrink: 0;
-  }
-  .chip:hover { background: #3a3a3a; }
-  .chip.active { background: #f1f1f1; color: #0f0f0f; font-weight: 600; }
-
-  .channel-banner {
-    display: none; align-items: center; justify-content: space-between;
-    padding: 14px 24px; background: #181818; border-bottom: 1px solid #272727; flex-shrink: 0; gap: 12px; flex-wrap: wrap;
-  }
-  .channel-info { display: flex; align-items: center; gap: 14px; min-width: 0; }
-  .channel-avatar {
-    width: 48px; height: 48px; border-radius: 50%; background: #ff0033; color: #fff;
-    font-size: 20px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-  }
-  .channel-name { font-size: 20px; font-weight: 700; color: #fff; word-break: break-word; }
-  .channel-sub { font-size: 13px; color: #aaa; margin-top: 2px; }
-
-  .home-view { flex: 1; overflow-y: auto; padding: 14px 24px 28px; -webkit-overflow-scrolling: touch; }
-  .video-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 22px 16px; }
-  .grid-card { cursor: pointer; display: flex; flex-direction: column; gap: 8px; }
-  .thumb-box {
-    position: relative; width: 100%; aspect-ratio: 16 / 9;
-    border-radius: 12px; overflow: hidden; background: #1a1a1a;
-  }
-  .thumb-box img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.2s; }
-  .grid-card:hover .thumb-box img { transform: scale(1.03); }
-  .rank-badge {
-    position: absolute; left: 8px; top: 8px; background: #ff0033;
-    color: #fff; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 6px;
-  }
-  .card-title {
-    font-size: 15px; font-weight: 600; line-height: 1.38; color: #f1f1f1;
-    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-  }
-  .card-sub { font-size: 13px; color: #aaaaaa; }
-  .channel-link { color: #b8b8b8; cursor: pointer; font-weight: 500; }
-  .channel-link:hover { color: #fff; text-decoration: underline; }
-
-  .watch-view {
-    flex: 1; display: none; grid-template-columns: 1fr 390px; gap: 20px;
-    padding: 16px 24px 20px; min-height: 0; overflow: hidden;
-  }
-  .watch-left { display: flex; flex-direction: column; min-width: 0; gap: 12px; overflow-y: auto; }
-  .player-slot { width: 100%; aspect-ratio: 16 / 9; max-height: 490px; background: #000; border-radius: 12px; flex-shrink: 0; }
-  .watch-title { font-size: 20px; font-weight: 700; line-height: 1.35; }
-  .watch-bar {
-    display: flex; align-items: center; justify-content: space-between;
-    gap: 12px; flex-wrap: wrap; padding-bottom: 12px; border-bottom: 1px solid #272727;
-  }
-  .watch-meta { font-size: 14px; color: #aaaaaa; display: flex; align-items: center; gap: 8px; }
-  .watch-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-  .toggle-label {
-    display: flex; align-items: center; gap: 6px; font-size: 13px; color: #ddd;
-    cursor: pointer; background: #222; padding: 7px 12px; border-radius: 18px;
-  }
-  .toggle-label input { accent-color: #ff0033; width: 15px; height: 15px; }
-  .watch-right { display: flex; flex-direction: column; min-height: 0; gap: 10px; overflow: hidden; }
-  .side-panel-title { font-size: 16px; font-weight: 700; flex-shrink: 0; }
-  .up-next-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 4px; -webkit-overflow-scrolling: touch; }
-  .next-card {
-    display: flex; gap: 10px; cursor: pointer; padding: 6px;
-    border-radius: 10px; border: 1px solid transparent;
-  }
-  .next-card:hover { background: #222; }
-  .next-card.playing { background: #261a1d; border-color: #ff0033; }
-  .next-thumb { width: 152px; height: 86px; border-radius: 8px; object-fit: cover; flex-shrink: 0; background: #1a1a1a; }
-  .next-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
-  .next-title {
-    font-size: 14px; font-weight: 600; line-height: 1.3;
-    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-  }
-  .next-sub { font-size: 12px; color: #aaa; }
-  .del-btn { background: transparent; border: none; color: #888; font-size: 14px; cursor: pointer; padding: 4px; }
-  .del-btn:hover { color: #ff0033; }
-
-  /* MINI-PLAYER & CUSTOM YT PLAYER */
-  .player-float {
-    position: fixed; z-index: 9999; background: #000; border-radius: 12px;
-    overflow: hidden; box-shadow: 0 14px 40px rgba(0,0,0,0.78);
-    display: none; flex-direction: column;
-  }
-  .player-float.visible { display: flex; }
-  .player-stage { position: relative; width: 100%; flex: 1; min-height: 0; background: #000; overflow: hidden; user-select: none; }
-  .player-float iframe, #yt-player { width: 100%; height: 100%; border: none; display: block; }
-  .yt-shield { position: absolute; inset: 0; z-index: 15; background: transparent; cursor: pointer; }
-  .yt-shield.dimmed {
-    background: rgba(10, 10, 10, 0.9);
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
-  }
-  .yt-shield .pause-btn {
-    display: none; width: 72px; height: 72px; border-radius: 50%;
-    background: #ff0033; color: #fff; font-size: 30px;
-    align-items: center; justify-content: center; padding-left: 4px;
-    box-shadow: 0 8px 28px rgba(255, 0, 51, 0.45);
-  }
-  .yt-shield.dimmed .pause-btn { display: flex; }
-  .yt-shield .pause-txt { display: none; color: #fff; font-size: 16px; font-weight: 700; text-align: center; padding: 0 12px; }
-  .yt-shield.dimmed .pause-txt { display: block; }
-  .yt-ctrl {
-    position: absolute; left: 0; right: 0; bottom: 0; z-index: 20;
-    padding: 20px 12px 10px;
-    background: linear-gradient(to top, rgba(0,0,0,0.92), transparent);
-    display: flex; flex-direction: column; gap: 6px;
-    opacity: 0; transition: opacity 0.2s;
-  }
-  .player-stage:hover .yt-ctrl, .yt-ctrl.always { opacity: 1; }
-  .yt-seek { width: 100%; accent-color: #ff0033; cursor: pointer; height: 5px; }
-  .yt-ctrl-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .yt-ctrl-left, .yt-ctrl-right { display: flex; align-items: center; gap: 8px; }
-  .yt-btn {
-    background: rgba(255,255,255,0.12); color: #fff; border: none;
-    border-radius: 8px; padding: 6px 10px; font-size: 14px; font-weight: 700; cursor: pointer;
-  }
-  .yt-btn:hover { background: rgba(255,255,255,0.25); }
-  .yt-btn.active { background: #ff0033; color: #fff; }
-  .yt-time { font-size: 13px; color: #eee; font-variant-numeric: tabular-nums; }
-  .yt-vol { width: 80px; accent-color: #fff; cursor: pointer; }
-
-  .mini-bar {
-    display: none; align-items: center; justify-content: space-between; gap: 8px;
-    background: #1f2937; padding: 8px 10px; border-bottom: 1px solid #374151; flex-shrink: 0;
-  }
-  .player-float.mini {
-    width: 360px !important; height: 248px !important;
-    right: 22px !important; bottom: 22px !important;
-    left: auto !important; top: auto !important; border: 2px solid #4b5563;
-  }
-  .player-float.mini .mini-bar { display: flex; }
-  .player-float.mini .yt-vol, .player-float.mini .yt-time, .player-float.mini .yt-cc-btn { display: none; }
-  .player-float.mini .yt-shield .pause-btn { width: 48px; height: 48px; font-size: 20px; }
-  .player-float.mini .yt-shield .pause-txt { font-size: 12px; }
-  .mini-title { font-size: 13px; font-weight: 700; color: #f9fafb; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; }
-  .mini-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
-  .mini-btn { border: none; border-radius: 6px; padding: 5px 10px; font-size: 12px; font-weight: 700; cursor: pointer; color: #fff; }
-  .mini-btn-expand { background: #2563eb; }
-  .mini-btn-close { background: #ff0033; }
-
-  .player-float.remote-full {
-    inset: 0 !important; width: 100vw !important; height: 100vh !important; height: 100dvh !important;
-    border-radius: 0 !important; z-index: 99999 !important; border: none !important;
-  }
-  .player-float.remote-full .mini-bar { display: flex; background: rgba(15, 15, 15, 0.9); }
-
-  /* MODAL API KEY */
-  .modal-bg {
-    position: fixed; inset: 0; background: rgba(0,0,0,0.72);
-    z-index: 10000; display: none; align-items: center; justify-content: center; padding: 16px;
-  }
-  .modal-bg.open { display: flex; }
-  .modal-box {
-    background: #181818; border: 1px solid #333; border-radius: 16px;
-    padding: 24px; width: 400px; max-width: 100%; display: flex; flex-direction: column; gap: 12px;
-  }
-  .modal-box input {
-    width: 100%; height: 40px; border-radius: 10px; border: 1px solid #3a3a3a;
-    background: #101010; color: #fff; padding: 0 12px; font-size: 14px; outline: none;
-  }
-  .empty { text-align: center; color: #aaa; padding: 60px 20px; font-size: 15px; line-height: 1.6; }
-  ::-webkit-scrollbar { width: 8px; height: 8px; }
-  ::-webkit-scrollbar-thumb { background: #3a3a3a; border-radius: 6px; }
-
-  /* ==================== RESPONSIVE MOBILE & TABLET ==================== */
-  @media (max-width: 960px) {
-    .menu-toggle-btn { display: inline-flex; }
-    aside.sidebar {
-      position: fixed; top: 0; left: 0; bottom: 0; width: 250px; max-width: 82vw;
-      z-index: 1000; transform: translateX(-100%); transition: transform 0.25s ease;
-      box-shadow: 4px 0 24px rgba(0, 0, 0, 0.65);
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Xem Phim</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --card: #1a1d27;
+      --text: #e6e8ee;
+      --muted: #9aa0b4;
+      --accent: #e50914;
+      --border: #2a2f3e;
     }
-    aside.sidebar.open { transform: translateX(0); }
-
-    .watch-view {
-      grid-template-columns: 1fr;
-      overflow-y: auto;
-      padding: 12px 16px 24px;
-      gap: 16px;
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 20px;
     }
-    .watch-left { overflow-y: visible; }
-    .watch-right { overflow: visible; }
-    .up-next-list { overflow-y: visible; padding-right: 0; }
-  }
-
-  @media (max-width: 680px) {
-    header {
-      height: auto; padding: 10px 12px; flex-wrap: wrap; gap: 8px;
+    .container { max-width: 1100px; margin: 0 auto; }
+    .player-wrap {
+      position: relative;
+      width: 100%;
+      padding-top: 56.25%;
+      background: #000;
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 16px;
+      border: 1px solid var(--border);
     }
-    .logo { font-size: 17px; gap: 6px; }
-    .logo-badge { width: 26px; height: 20px; font-size: 11px; }
-    .header-right {
-      margin-left: auto; gap: 6px;
+    .player-wrap iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
     }
-    .header-right .nav-pill {
-      height: 32px; padding: 0 10px; font-size: 12px;
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+      margin-bottom: 16px;
     }
-    .header-right .nav-pill-text { display: none; }
-    .search-wrap {
-      order: 3; width: 100%; max-width: none; flex: none;
+    .servers, .episodes {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
     }
-    .search-wrap input {
-      height: 38px; padding: 0 14px; font-size: 14px;
+    button {
+      background: #252a38;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+      transition: 0.15s;
     }
-    .search-btn { height: 38px; width: 48px; }
-    .mic-btn { height: 38px; width: 38px; margin-left: 6px; font-size: 15px; }
-
-    .chips { padding: 10px 12px; gap: 8px; }
-    .chip { padding: 6px 12px; font-size: 13px; }
-
-    .channel-banner { padding: 12px; }
-    .channel-avatar { width: 40px; height: 40px; font-size: 17px; }
-    .channel-name { font-size: 17px; }
-
-    .home-view { padding: 10px 12px 24px; }
-    .video-grid { grid-template-columns: 1fr; gap: 18px; }
-
-    .watch-view { padding: 8px 12px 24px; gap: 14px; }
-    .player-slot { border-radius: 8px; max-height: none; }
-    .watch-title { font-size: 16px; }
-    .watch-bar { gap: 8px; padding-bottom: 10px; }
-    .watch-actions { width: 100%; justify-content: flex-start; gap: 6px; }
-    .watch-actions .nav-pill, .toggle-label { font-size: 12px; padding: 6px 10px; height: auto; }
-    .next-thumb { width: 128px; height: 72px; }
-    .next-title { font-size: 13px; }
-
-    .yt-ctrl { padding: 16px 8px 8px; }
-    .yt-btn { padding: 5px 8px; font-size: 13px; }
-    .yt-vol { width: 52px; }
-    .yt-time { font-size: 11px; }
-    .yt-shield .pause-btn { width: 56px; height: 56px; font-size: 24px; }
-    .yt-shield .pause-txt { font-size: 14px; }
-
-    .player-float.mini {
-      width: calc(100vw - 24px) !important; max-width: 340px !important;
-      height: 220px !important; right: 12px !important; bottom: 12px !important;
+    button:hover { border-color: var(--accent); }
+    button.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      font-weight: 600;
     }
-    .mini-btn { padding: 4px 8px; font-size: 11px; }
-    .modal-box { padding: 18px; }
-  }
-</style>
+    .ep-btn { min-width: 48px; text-align: center; }
+    .movie-info {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    .poster {
+      width: 190px;
+      border-radius: 8px;
+      object-fit: cover;
+      align-self: flex-start;
+    }
+    .details { flex: 1; min-width: 260px; }
+    .details h1 { font-size: 24px; margin-bottom: 4px; }
+    .origin { color: var(--muted); margin-bottom: 10px; font-size: 15px; }
+    .badges { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .badge {
+      background: #252a38;
+      border: 1px solid var(--border);
+      padding: 3px 9px;
+      border-radius: 99px;
+      font-size: 12px;
+      color: #cfd5e6;
+    }
+    .meta { font-size: 14px; color: var(--muted); margin-bottom: 6px; }
+    .meta strong { color: var(--text); }
+    .desc { margin-top: 10px; font-size: 14px; color: #d5d9e5; }
+  </style>
 </head>
 <body>
-  <header>
-    <div style="display:flex;align-items:center;gap:6px;">
-      <button class="menu-toggle-btn" onclick="toggleSidebar()" title="Menu">☰</button>
-      <div class="logo" onclick="showHome()">
-        <span class="logo-badge">▶</span> YouTube
-      </div>
+  <div class="container">
+    <div class="player-wrap">
+      <iframe id="player" allowfullscreen allow="autoplay; encrypted-media"></iframe>
     </div>
 
-    <div class="search-wrap">
-      <input id="q" type="text" placeholder="Tìm kiếm hoặc dán link YouTube..." />
-      <button class="search-btn" onclick="doSearch()">🔍</button>
-      <button class="mic-btn" id="micBtn" title="Tìm kiếm bằng giọng nói (Tiếng Việt)" onclick="startVoiceSearch()">🎤</button>
+    <div class="card">
+      <div><strong>Chọn Server:</strong> <span id="nowPlaying" style="color:var(--muted); font-size:14px;"></span></div>
+      <div class="servers" id="serverList"></div>
+      <div style="margin-top:14px;"><strong>Danh sách tập:</strong></div>
+      <div class="episodes" id="episodeList"></div>
     </div>
 
-    <div class="header-right">
-      <button class="nav-pill nav-pill-key" onclick="openKeyModal()" title="API Key">⚙ <span class="nav-pill-text">API Key</span></button>
-      <button class="nav-pill" onclick="showHome()" title="Trang chủ">🏠 <span class="nav-pill-text">Trang chủ</span></button>
-      <button class="nav-pill" onclick="showMostWatchedGrid()" title="Xem nhiều nhất">🔥 <span class="nav-pill-text">Xem nhiều nhất</span></button>
+    <div class="card movie-info" id="movieInfo">
+      Đang tải dữ liệu phim...
     </div>
-  </header>
+  </div>
 
-  <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="closeSidebar()"></div>
+  <script>
+    let allServers = [];
+    let currentServerIdx = 0;
+    let currentEpName = null;
 
-  <div class="app-body">
-    <aside class="sidebar" id="sidebar">
-      <button class="side-item active" id="navHome" onclick="showHome(); closeSidebar();">🏠 &nbsp;Trang chủ</button>
-      <button class="side-item" id="navTop" onclick="showMostWatchedGrid(); closeSidebar();">🔥 &nbsp;Xem nhiều nhất</button>
-      <div class="side-divider"></div>
-      <div class="side-heading">Chủ đề</div>
-      <div id="sideCats"></div>
-      <div class="side-divider"></div>
-      <div class="side-heading">Kênh yêu thích</div>
-      <div id="sideFavs"></div>
-      <button class="side-item" style="color:#60a5fa;font-size:13px;" onclick="promptAddChannel(); closeSidebar();">＋ Thêm kênh</button>
-    </aside>
+    async function loadMovie() {
+      try {
+        const res = await fetch('./data.json');
+        const data = await res.json();
+        if (!data.status) throw new Error('Dữ liệu không hợp lệ');
 
-    <div class="main-content">
-      <div class="chips" id="chips"></div>
+        const m = data.movie;
+        document.title = `${m.name} (${m.year})`;
 
-      <div class="channel-banner" id="channelBanner">
-        <div class="channel-info">
-          <div class="channel-avatar" id="channelAvatar">K</div>
-          <div>
-            <div class="channel-name" id="channelName">Tên kênh</div>
-            <div class="channel-sub" id="channelSub">Danh sách video của kênh</div>
-          </div>
-        </div>
-        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-          <button class="nav-pill" id="pinChBtn" onclick="togglePinCurrentChannel()">＋ Ghim kênh</button>
-          <button class="nav-pill" onclick="showHome()">← Quay lại trang chủ</button>
-        </div>
-      </div>
+        // Render thông tin phim
+        const categories = (m.category || []).map(c => c.name).join(', ');
+        const countries = (m.country || []).map(c => c.name).join(', ');
+        const actors = (m.actor || []).join(', ');
+        const directors = (m.director || []).join(', ');
 
-      <div class="home-view" id="homeView">
-        <div class="video-grid" id="videoGrid"></div>
-      </div>
-
-      <div class="watch-view" id="watchView">
-        <div class="watch-left">
-          <div class="player-slot" id="playerSlot"></div>
-          <div class="watch-title" id="watchTitle">Chọn một video để phát</div>
-          <div class="watch-bar">
-            <div class="watch-meta" id="watchMeta">—</div>
-            <div class="watch-actions">
-              <label class="toggle-label"><input type="checkbox" id="autoNext" checked />Tự phát tiếp</label>
-              <button class="nav-pill" onclick="openExternal()">↗ Mở YouTube</button>
-              <button class="nav-pill" onclick="playNextInHistory()">⏭ Tiếp theo</button>
+        document.getElementById('movieInfo').innerHTML = `
+          <img class="poster" src="${m.poster_url}" alt="${m.name}" />
+          <div class="details">
+            <h1>${m.name}</h1>
+            <div class="origin">${m.origin_name} (${m.year})</div>
+            <div class="badges">
+              <span class="badge">${m.quality}</span>
+              <span class="badge">${m.lang}</span>
+              <span class="badge">${m.episode_current}</span>
+              <span class="badge">${m.time}</span>
+              <span class="badge">IMDb: ${m.imdb?.id || 'N/A'}</span>
+              <span class="badge">TMDb: ${m.tmdb?.vote_average || 'N/A'}</span>
             </div>
+            <div class="meta"><strong>Thể loại:</strong> ${categories}</div>
+            <div class="meta"><strong>Quốc gia:</strong> ${countries}</div>
+            <div class="meta"><strong>Đạo diễn:</strong> ${directors}</div>
+            <div class="meta"><strong>Diễn viên:</strong> ${actors}</div>
+            <p class="desc">${m.content}</p>
           </div>
-        </div>
-        <div class="watch-right">
-          <div class="side-panel-title">🔥 Xem nhiều nhất (localStorage)</div>
-          <div class="up-next-list" id="upNextList"></div>
-        </div>
-      </div>
-    </div>
-  </div>
+        `;
 
-  <!-- MINI-PLAYER NỔI -->
-  <div class="player-float" id="playerFloat">
-    <div class="mini-bar">
-      <span class="mini-title" id="miniTitle">Đang phát</span>
-      <div class="mini-actions">
-        <button class="mini-btn mini-btn-expand" onclick="expandMiniPlayer()">⤢ Mở rộng / Thu gọn</button>
-        <button class="mini-btn mini-btn-close" onclick="closeMiniPlayer()">✕ Đóng</button>
-      </div>
-    </div>
-    <div class="player-stage" id="playerStage">
-      <div id="yt-player"></div>
-      <div class="yt-shield" id="ytShield" onclick="toggleYtPlay()">
-        <div class="pause-btn">▶</div>
-        <div class="pause-txt" id="pauseTxt">Đã tạm dừng</div>
-      </div>
-      <div class="yt-ctrl" id="ytCtrl">
-        <input type="range" class="yt-seek" id="ytSeek" min="0" max="1000" value="0" />
-        <div class="yt-ctrl-row">
-          <div class="yt-ctrl-left">
-            <button class="yt-btn" id="ytPlayBtn" onclick="toggleYtPlay()">⏸</button>
-            <button class="yt-btn" onclick="playNextInHistory()">⏭</button>
-            <button class="yt-btn" id="ytMuteBtn" onclick="toggleYtMute()">🔊</button>
-            <input type="range" class="yt-vol" id="ytVol" min="0" max="100" value="80" />
-            <span class="yt-time" id="ytTime">00:00 / 00:00</span>
-          </div>
-          <div class="yt-ctrl-right">
-            <button class="yt-btn yt-cc-btn" id="ytCcBtn" title="Bật / Tắt phụ đề" onclick="toggleYtCaptions()">CC</button>
-            <button class="yt-btn" onclick="toggleYtFull()">⛶</button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
+        // Làm sạch tên server và sắp xếp lại số tập tăng dần
+        allServers = (data.episodes || []).map(srv => ({
+          name: srv.server_name.replace(/\s+/g, ' ').trim(),
+          data: [...srv.server_data].sort((a, b) => Number(a.name) - Number(b.name))
+        }));
 
-  <!-- MODAL CẤU HÌNH YOUTUBE API KEY -->
-  <div class="modal-bg" id="keyModal" onclick="document.getElementById('keyModal').classList.remove('open')">
-    <div class="modal-box" onclick="event.stopPropagation()">
-      <h3>⚙ Cấu hình YouTube Data API v3 Key</h3>
-      <p style="font-size:13px;color:#aaa;line-height:1.4;">
-        Dùng để tìm kiếm & xem danh sách video của kênh (miễn phí 10.000 điểm/ngày). Lưu trực tiếp trên trình duyệt của bạn.
-      </p>
-      <input id="apiKeyInput" type="password" placeholder="Dán API Key (bắt đầu bằng AIza...)" />
-      <div style="display:flex;gap:8px;justify-content:flex-end;">
-        <button class="nav-pill" onclick="document.getElementById('keyModal').classList.remove('open')">Đóng</button>
-        <button class="nav-pill" style="background:#ff0033;" onclick="saveApiKey()">Lưu Key</button>
-      </div>
-    </div>
-  </div>
-
-<script src="https://www.youtube.com/iframe_api"></script>
-<script>
-  const STORE_KEY = "yt_web_mini_v1";
-  const HOME_CATEGORIES = {
-    "Tất cả": "video thịnh hành youtube việt nam mới nhất",
-    "Âm nhạc": "nhạc việt mới nhất thịnh hành",
-    "Game": "gaming việt nam mới nhất",
-    "Tin tức": "tin tức mới nhất hôm nay việt nam",
-    "Công nghệ": "công nghệ mới nhất review việt nam",
-    "Phim / Giải trí": "giải trí hài hước việt nam mới nhất",
-  };
-
-  function toggleSidebar() {
-    document.getElementById("sidebar").classList.toggle("open");
-    document.getElementById("sidebarBackdrop").classList.toggle("open");
-  }
-  function closeSidebar() {
-    document.getElementById("sidebar").classList.remove("open");
-    document.getElementById("sidebarBackdrop").classList.remove("open");
-  }
-
-  function loadStore() {
-    try {
-      const raw = JSON.parse(localStorage.getItem(STORE_KEY) || "{}");
-      return {
-        apiKey: raw.apiKey || "",
-        settings: {
-          volume: raw.settings?.volume ?? 80,
-          muted: Boolean(raw.settings?.muted),
-          autoNext: raw.settings?.autoNext ?? true
-        },
-        history: Array.isArray(raw.history) ? raw.history : [],
-        favChannels: Array.isArray(raw.favChannels) ? raw.favChannels : []
-      };
-    } catch (e) {
-      return { apiKey: "", settings: { volume: 80, muted: false, autoNext: true }, history: [], favChannels: [] };
-    }
-  }
-  const db = loadStore();
-  function saveStore() {
-    db.history.sort((a, b) => (b.watch_count - a.watch_count) || (b.last_watched || "").localeCompare(a.last_watched || ""));
-    localStorage.setItem(STORE_KEY, JSON.stringify(db));
-  }
-
-  let ytPlayer = null, ytReady = false, pendingVideoId = null, currentVideo = null;
-  let currentMode = "home", chId = "", chName = "", isRemoteFull = false;
-  let isSeeking = false, ccEnabled = false, recognizer = null, isListening = false;
-
-  const ytShield = document.getElementById("ytShield");
-  const ytCtrl = document.getElementById("ytCtrl");
-  const ytPlayBtn = document.getElementById("ytPlayBtn");
-  const ytMuteBtn = document.getElementById("ytMuteBtn");
-  const ytVol = document.getElementById("ytVol");
-  const ytSeek = document.getElementById("ytSeek");
-  const ytTime = document.getElementById("ytTime");
-  const pauseTxt = document.getElementById("pauseTxt");
-  const ytCcBtn = document.getElementById("ytCcBtn");
-
-  function escapeHtml(s) {
-    return String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
-  }
-  function fmtSec(s) {
-    s = Math.max(0, Math.floor(s || 0));
-    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
-    return h ? `${h}:${String(m).padStart(2,"0")}:${String(sec).padStart(2,"0")}` : `${String(m).padStart(2,"0")}:${String(sec).padStart(2,"0")}`;
-  }
-  function extractVideoId(input) {
-    const s = (input || "").trim();
-    if (/^[a-zA-Z0-9_-]{11}$/.test(s)) return s;
-    const m = s.match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([a-zA-Z0-9_-]{11})/);
-    return m ? m[1] : null;
-  }
-
-  // ==================== API KEY MODAL ====================
-  function openKeyModal() {
-    document.getElementById("apiKeyInput").value = db.apiKey;
-    document.getElementById("keyModal").classList.add("open");
-  }
-  function saveApiKey() {
-    db.apiKey = document.getElementById("apiKeyInput").value.trim();
-    saveStore();
-    document.getElementById("keyModal").classList.remove("open");
-    if (db.apiKey) selectCategory("Tất cả");
-  }
-
-  // ==================== YOUTUBE DATA API V3 ====================
-  async function ytSearchApi(query, channelId = "", maxResults = 16) {
-    if (!db.apiKey) {
-      document.getElementById("videoGrid").innerHTML =
-        `<div class="empty">Chưa nhập <b>YouTube API Key</b>.<br>Bấm nút <b>⚙ API Key</b> ở góc phải để tìm kiếm,<br>hoặc dán trực tiếp <b>link YouTube</b> vào ô tìm kiếm để xem ngay!</div>`;
-      return [];
-    }
-    let url = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=${maxResults}&key=${encodeURIComponent(db.apiKey)}`;
-    if (channelId) url += `&channelId=${encodeURIComponent(channelId)}&order=date`;
-    else url += `&q=${encodeURIComponent(query)}`;
-
-    const res = await fetch(url);
-    const data = await res.json();
-    if (data.error) {
-      document.getElementById("videoGrid").innerHTML = `<div class="empty">Lỗi API: ${escapeHtml(data.error.message)}</div>`;
-      return [];
-    }
-    return (data.items || []).map(item => ({
-      id: item.id.videoId,
-      title: item.snippet.title,
-      channel: item.snippet.channelTitle,
-      channelId: item.snippet.channelId,
-      thumbnail: item.snippet.thumbnails?.high?.url || item.snippet.thumbnails?.medium?.url || `https://i.ytimg.com/vi/${item.id.videoId}/hqdefault.jpg`,
-      views: new Date(item.snippet.publishedAt).toLocaleDateString("vi-VN")
-    }));
-  }
-
-  // ==================== PLAYER CONTROLS ====================
-  function applySavedVolume() {
-    if (!ytReady || !ytPlayer) return;
-    ytPlayer.setVolume(db.settings.volume);
-    if (db.settings.muted) ytPlayer.mute(); else ytPlayer.unMute();
-    ytVol.value = db.settings.muted ? 0 : db.settings.volume;
-    ytMuteBtn.textContent = db.settings.muted ? "🔇" : "🔊";
-  }
-  function toggleYtPlay() {
-    if (!ytReady || !ytPlayer) return;
-    if (ytPlayer.getPlayerState() === YT.PlayerState.PLAYING) ytPlayer.pauseVideo();
-    else ytPlayer.playVideo();
-  }
-  function toggleYtMute() {
-    if (!ytReady || !ytPlayer) return;
-    db.settings.muted = !db.settings.muted;
-    if (db.settings.muted) ytPlayer.mute(); else ytPlayer.unMute();
-    ytMuteBtn.textContent = db.settings.muted ? "🔇" : "🔊";
-    saveStore();
-  }
-  function toggleYtFull() {
-    isRemoteFull = !isRemoteFull;
-    const pf = document.getElementById("playerFloat");
-    pf.classList.toggle("remote-full", isRemoteFull);
-    if (!isRemoteFull) syncPlayerPosition();
-  }
-  function toggleYtCaptions() {
-    if (!ytReady || !ytPlayer) return;
-    ccEnabled = !ccEnabled;
-    try {
-      if (ccEnabled) {
-        ytPlayer.loadModule("captions");
-        ytPlayer.setOption("captions", "track", { languageCode: "vi" });
-      } else {
-        ytPlayer.unloadModule("captions");
-      }
-    } catch (e) {}
-    ytCcBtn.classList.toggle("active", ccEnabled);
-  }
-  ytVol.addEventListener("input", () => {
-    db.settings.volume = Number(ytVol.value);
-    db.settings.muted = (db.settings.volume === 0);
-    applySavedVolume();
-    saveStore();
-  });
-  ytSeek.addEventListener("input", () => { isSeeking = true; });
-  ytSeek.addEventListener("change", () => {
-    if (ytReady && ytPlayer) {
-      const dur = ytPlayer.getDuration() || 0;
-      ytPlayer.seekTo((Number(ytSeek.value) / 1000) * dur, true);
-    }
-    isSeeking = false;
-  });
-  document.getElementById("autoNext").addEventListener("change", e => {
-    db.settings.autoNext = Boolean(e.target.checked);
-    saveStore();
-  });
-  document.getElementById("q").addEventListener("keydown", e => { if (e.key === "Enter") doSearch(); });
-
-  setInterval(() => {
-    if (!ytReady || !ytPlayer || !currentVideo || isSeeking) return;
-    try {
-      const cur = ytPlayer.getCurrentTime() || 0;
-      const dur = ytPlayer.getDuration() || 0;
-      if (dur > 0) ytSeek.value = Math.floor((cur / dur) * 1000);
-      ytTime.textContent = `${fmtSec(cur)} / ${fmtSec(dur)}`;
-    } catch (e) {}
-  }, 500);
-
-  function onYouTubeIframeAPIReady() {
-    ytPlayer = new YT.Player("yt-player", {
-      host: "https://www.youtube-nocookie.com",
-      playerVars: {
-        autoplay: 1, controls: 0, disablekb: 1, rel: 0,
-        modestbranding: 1, iv_load_policy: 3, cc_load_policy: 0,
-        playsinline: 1, origin: window.location.origin
-      },
-      events: {
-        onReady: () => {
-          ytReady = true; applySavedVolume();
-          if (pendingVideoId) { ytPlayer.loadVideoById(pendingVideoId); pendingVideoId = null; }
-        },
-        onStateChange: (e) => {
-          if (e.data === YT.PlayerState.PLAYING) {
-            ytShield.classList.remove("dimmed"); ytCtrl.classList.remove("always"); ytPlayBtn.textContent = "⏸";
-            applySavedVolume();
-            if (!ccEnabled) try { ytPlayer.unloadModule("captions"); } catch (err) {}
-          } else if (e.data === YT.PlayerState.PAUSED) {
-            pauseTxt.textContent = "Đã tạm dừng — Bấm để phát tiếp";
-            ytShield.classList.add("dimmed"); ytCtrl.classList.add("always"); ytPlayBtn.textContent = "▶";
-          } else if (e.data === YT.PlayerState.ENDED) {
-            if (db.settings.autoNext) playNextInHistory();
-            else {
-              pauseTxt.textContent = "Video đã kết thúc — Bấm để xem lại";
-              ytShield.classList.add("dimmed"); ytCtrl.classList.add("always"); ytPlayBtn.textContent = "▶";
-            }
-          }
+        renderServers();
+        if (allServers.length && allServers[0].data.length) {
+          selectServer(0);
         }
+      } catch (err) {
+        document.getElementById('movieInfo').textContent = 'Không tải được data.json: ' + err.message;
       }
-    });
-  }
-
-  // ==================== VOICE SEARCH (CHROME / EDGE) ====================
-  function startVoiceSearch() {
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    const micBtn = document.getElementById("micBtn");
-    const qInput = document.getElementById("q");
-    if (!SR) { alert("Trình duyệt không hỗ trợ tìm kiếm giọng nói (nên dùng Chrome hoặc Edge)."); return; }
-    if (isListening && recognizer) { recognizer.stop(); return; }
-    recognizer = new SR();
-    recognizer.lang = "vi-VN";
-    recognizer.interimResults = false;
-    recognizer.onstart = () => {
-      isListening = true; micBtn.classList.add("listening"); qInput.placeholder = "Đang nghe tiếng Việt...";
-    };
-    recognizer.onresult = (e) => {
-      const txt = e.results[0]?.[0]?.transcript?.trim() || "";
-      if (txt) { qInput.value = txt; doSearch(); }
-    };
-    recognizer.onerror = (e) => {
-      isListening = false; micBtn.classList.remove("listening");
-      qInput.placeholder = "Lỗi Mic: " + (e.error || "không rõ");
-      setTimeout(() => qInput.placeholder = "Tìm kiếm hoặc dán link YouTube...", 3000);
-    };
-    recognizer.onend = () => {
-      isListening = false; micBtn.classList.remove("listening");
-      if (qInput.placeholder === "Đang nghe tiếng Việt...") qInput.placeholder = "Tìm kiếm hoặc dán link YouTube...";
-    };
-    recognizer.start();
-  }
-
-  // ==================== UI & NAVIGATION ====================
-  function syncPlayerPosition() {
-    const pf = document.getElementById("playerFloat");
-    if (!currentVideo) { pf.classList.remove("visible", "mini", "remote-full"); return; }
-    pf.classList.add("visible");
-    if (isRemoteFull) { pf.classList.remove("mini"); pf.classList.add("remote-full"); return; }
-    if (currentMode === "watch") {
-      pf.classList.remove("mini", "remote-full");
-      const slot = document.getElementById("playerSlot").getBoundingClientRect();
-      pf.style.left = slot.left + "px"; pf.style.top = slot.top + "px";
-      pf.style.width = slot.width + "px"; pf.style.height = slot.height + "px";
-    } else {
-      pf.classList.remove("remote-full"); pf.classList.add("mini");
     }
-  }
-  window.addEventListener("resize", () => { if (currentMode === "watch") syncPlayerPosition(); });
-  document.getElementById("watchView").addEventListener("scroll", () => { if (currentMode === "watch") syncPlayerPosition(); }, { passive: true });
-  window.addEventListener("keydown", e => { if (e.key === "Escape" && isRemoteFull) expandMiniPlayer(); });
 
-  function expandMiniPlayer() { isRemoteFull = false; setView("watch"); }
-  function closeMiniPlayer() {
-    isRemoteFull = false; currentVideo = null;
-    if (ytReady && ytPlayer) try { ytPlayer.stopVideo(); } catch (e) {}
-    document.getElementById("playerFloat").classList.remove("visible", "mini", "remote-full");
-    renderUpNext();
-  }
-  function openExternal() {
-    if (currentVideo?.id) window.open("https://www.youtube.com/watch?v=" + encodeURIComponent(currentVideo.id), "_blank");
-  }
-  function setView(mode) {
-    currentMode = mode;
-    document.getElementById("homeView").style.display = (mode === "watch") ? "none" : "block";
-    document.getElementById("chips").style.display = (mode === "home") ? "flex" : "none";
-    document.getElementById("channelBanner").style.display = (mode === "channel") ? "flex" : "none";
-    document.getElementById("watchView").style.display = (mode === "watch") ? "grid" : "none";
-    document.getElementById("navHome").classList.toggle("active", mode === "home");
-    document.getElementById("navTop").classList.toggle("active", mode === "top");
-    requestAnimationFrame(syncPlayerPosition);
-  }
-
-  function renderGrid(list, isHistory = false) {
-    const grid = document.getElementById("videoGrid");
-    if (!list.length) {
-      if (!grid.innerHTML.includes("API Key") && !grid.innerHTML.includes("Lỗi API")) {
-        grid.innerHTML = `<div class="empty">${isHistory ? "Chưa có video nào." : "Không tìm thấy video phù hợp."}</div>`;
-      }
-      return;
+    function renderServers() {
+      const el = document.getElementById('serverList');
+      el.innerHTML = allServers.map((s, i) => `
+        <button class="${i === currentServerIdx ? 'active' : ''}" onclick="selectServer(${i})">
+          ${s.name}
+        </button>
+      `).join('');
     }
-    grid.innerHTML = "";
-    list.forEach((v, idx) => {
-      const card = document.createElement("div");
-      card.className = "grid-card";
-      card.innerHTML = `
-        <div class="thumb-box">
-          <img src="${escapeHtml(v.thumbnail)}" />
-          ${isHistory ? `<span class="rank-badge">#${idx + 1} • ${v.watch_count} lần</span>` : ""}
-        </div>
-        <div class="card-title">${escapeHtml(v.title)}</div>
-        <div class="card-sub"><span class="channel-link">${escapeHtml(v.channel || "YouTube")}</span> • ${escapeHtml(isHistory ? v.last_watched : (v.views || ""))}</div>
-      `;
-      card.querySelector(".channel-link").onclick = (e) => {
-        e.stopPropagation();
-        if (v.channelId) openChannel(v.channelId, v.channel);
-      };
-      card.onclick = () => playVideo(v);
-      grid.appendChild(card);
-    });
-  }
 
-  function renderUpNext() {
-    const box = document.getElementById("upNextList");
-    const curId = currentVideo ? currentVideo.id : null;
-    if (!db.history.length) { box.innerHTML = '<div class="empty">Chưa có lịch sử.</div>'; return; }
-    box.innerHTML = "";
-    db.history.forEach((v, i) => {
-      const el = document.createElement("div");
-      el.className = "next-card" + (v.id === curId ? " playing" : "");
-      el.innerHTML = `
-        <img class="next-thumb" src="${escapeHtml(v.thumbnail)}" />
-        <div class="next-info">
-          <div class="next-title">${escapeHtml(v.title)}</div>
-          <div class="next-sub">#${i + 1} • ${v.watch_count} lần xem</div>
-          <div class="next-sub">${escapeHtml(v.channel || "")}</div>
-        </div>
-        <button class="del-btn">✕</button>
-      `;
-      el.querySelector(".del-btn").onclick = (e) => {
-        e.stopPropagation();
-        db.history = db.history.filter(x => x.id !== v.id);
-        saveStore(); renderUpNext();
-        if (currentMode === "top") renderGrid(db.history, true);
-      };
-      el.onclick = () => playVideo(v);
-      box.appendChild(el);
-    });
-  }
-
-  function renderFavChannels() {
-    const box = document.getElementById("sideFavs");
-    box.innerHTML = "";
-    db.favChannels.forEach(ch => {
-      const row = document.createElement("div");
-      row.className = "fav-row";
-      row.innerHTML = `
-        <button class="side-item fav-name">📺 ${escapeHtml(ch.name)}</button>
-        <button class="del-btn">✕</button>
-      `;
-      row.querySelector(".fav-name").onclick = () => { openChannel(ch.id, ch.name); closeSidebar(); };
-      row.querySelector(".del-btn").onclick = () => {
-        db.favChannels = db.favChannels.filter(x => x.id !== ch.id);
-        saveStore(); renderFavChannels(); updatePinButton();
-      };
-      box.appendChild(row);
-    });
-  }
-  function updatePinButton() {
-    const btn = document.getElementById("pinChBtn");
-    const pinned = db.favChannels.some(c => c.id === chId);
-    btn.textContent = pinned ? "★ Đã ghim" : "＋ Ghim kênh";
-    btn.style.background = pinned ? "#ff0033" : "#272727";
-  }
-  function togglePinCurrentChannel() {
-    if (!chId) return;
-    if (db.favChannels.some(c => c.id === chId)) db.favChannels = db.favChannels.filter(c => c.id !== chId);
-    else db.favChannels.push({ id: chId, name: chName });
-    saveStore(); renderFavChannels(); updatePinButton();
-  }
-  function promptAddChannel() {
-    const id = prompt("Nhập Channel ID (bắt đầu bằng UC...):");
-    if (!id || !id.trim()) return;
-    const name = prompt("Đặt tên kênh hiển thị:", "Kênh mới") || "Kênh mới";
-    if (!db.favChannels.some(c => c.id === id.trim())) {
-      db.favChannels.push({ id: id.trim(), name: name.trim() });
-      saveStore(); renderFavChannels();
+    function selectServer(idx) {
+      currentServerIdx = idx;
+      renderServers();
+      const srv = allServers[idx];
+      // Giữ nguyên tập đang xem nếu server mới có tập đó
+      const targetEp = srv.data.find(e => e.name === currentEpName) || srv.data[0];
+      playEpisode(targetEp);
     }
-  }
 
-  async function openChannel(channelId, channelName) {
-    setView("channel");
-    chId = channelId; chName = channelName || "Kênh YouTube";
-    document.getElementById("channelAvatar").textContent = chName.charAt(0).toUpperCase();
-    document.getElementById("channelName").textContent = chName;
-    document.getElementById("channelSub").textContent = "Đang tải video từ kênh...";
-    updatePinButton();
-    const list = await ytSearchApi("", chId, 24);
-    document.getElementById("channelSub").textContent = `Đang hiển thị ${list.length} video`;
-    renderGrid(list, false);
-  }
+    function playEpisode(ep) {
+      currentEpName = ep.name;
+      document.getElementById('player').src = ep.link_embed;
+      document.getElementById('nowPlaying').textContent =
+        `— Đang phát: ${allServers[currentServerIdx].name} | Tập ${ep.name}`;
 
-  function playVideo(v) {
-    ytShield.classList.remove("dimmed"); ytCtrl.classList.remove("always");
-    ytSeek.value = 0; ytTime.textContent = "00:00 / 00:00";
-    currentVideo = v; setView("watch");
-    document.getElementById("watchView").scrollTop = 0;
-    document.getElementById("watchTitle").textContent = v.title;
-    document.getElementById("miniTitle").textContent = v.title;
-    document.getElementById("watchMeta").innerHTML = `<span class="channel-link" id="wcl">${escapeHtml(v.channel || "YouTube")}</span>`;
-    document.getElementById("wcl").onclick = () => { if (v.channelId) openChannel(v.channelId, v.channel); };
-    if (ytReady && ytPlayer?.loadVideoById) { ytPlayer.loadVideoById(v.id); applySavedVolume(); }
-    else pendingVideoId = v.id;
-
-    const now = new Date().toLocaleString("vi-VN");
-    const found = db.history.find(x => x.id === v.id);
-    if (found) { found.watch_count += 1; found.last_watched = now; }
-    else db.history.push({ ...v, watch_count: 1, last_watched: now });
-    saveStore(); renderUpNext();
-  }
-  function playNextInHistory() {
-    if (!db.history.length) return;
-    const idx = db.history.findIndex(x => x.id === currentVideo?.id);
-    playVideo(db.history[(idx === -1 || idx + 1 >= db.history.length) ? 0 : idx + 1]);
-  }
-  async function doSearch() {
-    const q = document.getElementById("q").value.trim();
-    if (!q) return;
-    const directId = extractVideoId(q);
-    if (directId) {
-      playVideo({ id: directId, title: "Video YouTube (" + directId + ")", channel: "Link trực tiếp", thumbnail: `https://i.ytimg.com/vi/${directId}/hqdefault.jpg` });
-      return;
+      const el = document.getElementById('episodeList');
+      el.innerHTML = allServers[currentServerIdx].data.map(item => `
+        <button
+          class="ep-btn ${item.name === currentEpName ? 'active' : ''}"
+          onclick='playEpisode(${JSON.stringify(item)})'
+        >
+          ${item.name}
+        </button>
+      `).join('');
     }
-    setView("home");
-    document.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
-    document.getElementById("videoGrid").innerHTML = '<div class="empty">Đang tìm kiếm...</div>';
-    renderGrid(await ytSearchApi(q), false);
-  }
-  async function selectCategory(name) {
-    setView("home");
-    document.querySelectorAll(".chip").forEach(c => c.classList.toggle("active", c.textContent === name));
-    document.getElementById("videoGrid").innerHTML = '<div class="empty">Đang tải...</div>';
-    renderGrid(await ytSearchApi(HOME_CATEGORIES[name] || name), false);
-  }
-  function showHome() {
-    setView("home");
-    const active = document.querySelector(".chip.active");
-    selectCategory(active ? active.textContent : "Tất cả");
-  }
-  function showMostWatchedGrid() { setView("top"); renderGrid(db.history, true); }
 
-  // KHỞI TẠO
-  document.getElementById("autoNext").checked = db.settings.autoNext;
-  const chipBar = document.getElementById("chips");
-  const sideCats = document.getElementById("sideCats");
-  Object.keys(HOME_CATEGORIES).forEach((name, idx) => {
-    const b = document.createElement("button");
-    b.className = "chip" + (idx === 0 ? " active" : ""); b.textContent = name;
-    b.onclick = () => selectCategory(name); chipBar.appendChild(b);
-    const sb = document.createElement("button");
-    sb.className = "side-item"; sb.textContent = name;
-    sb.onclick = () => { selectCategory(name); closeSidebar(); }; sideCats.appendChild(sb);
-  });
-  renderFavChannels();
-  renderUpNext();
-  if (db.apiKey) selectCategory("Tất cả");
-  else document.getElementById("videoGrid").innerHTML =
-    `<div class="empty">Chưa nhập <b>YouTube API Key</b>.<br>Bấm nút <b>⚙ API Key</b> ở góc phải để tìm kiếm,<br>hoặc dán trực tiếp <b>link YouTube</b> vào ô tìm kiếm để xem ngay!</div>`;
-</script>
+    loadMovie();
+  </script>
 </body>
 </html>
