@@ -3,210 +3,843 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Xem Phim</title>
+  <title>CineHub — Xem Phim Trực Tuyến</title>
   <style>
     :root {
-      --bg: #0f1117;
-      --card: #1a1d27;
-      --text: #e6e8ee;
-      --muted: #9aa0b4;
+      --bg: #0b0d14;
+      --surface: #141824;
+      --surface-hover: #1c2233;
+      --text: #f1f3f9;
+      --muted: #939bb4;
       --accent: #e50914;
-      --border: #2a2f3e;
+      --accent-hover: #ff1e29;
+      --gold: #f5b942;
+      --border: rgba(255, 255, 255, 0.08);
+      --radius: 10px;
     }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
+
     body {
-      font-family: system-ui, -apple-system, sans-serif;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
       line-height: 1.5;
-      padding: 20px;
+      min-height: 100vh;
     }
-    .container { max-width: 1100px; margin: 0 auto; }
-    .player-wrap {
+
+    /* Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(11, 13, 20, 0.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .logo {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      color: #fff;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      user-select: none;
+    }
+    .logo span { color: var(--accent); }
+    .search-box {
+      position: relative;
+      flex: 1;
+      max-width: 380px;
+      min-width: 220px;
+    }
+    .search-box input {
+      width: 100%;
+      padding: 9px 14px 9px 38px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 99px;
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .search-box input:focus { border-color: var(--accent); }
+    .search-box svg {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 16px;
+      height: 16px;
+      fill: var(--muted);
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 24px 20px 60px;
+    }
+
+    /* Hero Banner */
+    .hero {
+      position: relative;
+      border-radius: 16px;
+      overflow: hidden;
+      min-height: 360px;
+      display: flex;
+      align-items: flex-end;
+      background-size: cover;
+      background-position: center;
+      margin-bottom: 28px;
+      border: 1px solid var(--border);
+    }
+    .hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, rgba(11,13,20,0.95) 0%, rgba(11,13,20,0.7) 50%, rgba(11,13,20,0.2) 100%),
+                  linear-gradient(0deg, rgba(11,13,20,0.95) 0%, transparent 60%);
+    }
+    .hero-content {
+      position: relative;
+      z-index: 1;
+      padding: 36px;
+      max-width: 650px;
+    }
+    .hero-tag {
+      display: inline-block;
+      background: var(--accent);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      padding: 4px 10px;
+      border-radius: 4px;
+      margin-bottom: 12px;
+    }
+    .hero h1 { font-size: clamp(26px, 4vw, 40px); line-height: 1.15; margin-bottom: 6px; }
+    .hero .origin { color: var(--muted); font-size: 15px; margin-bottom: 12px; }
+    .hero p {
+      color: #d3d7e4;
+      font-size: 14px;
+      margin-bottom: 20px;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+    .btn:hover { background: var(--surface-hover); border-color: rgba(255,255,255,0.2); }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* Filters */
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    .filter-group {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    select {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      outline: none;
+      cursor: pointer;
+    }
+    select:focus { border-color: var(--accent); }
+    .section-title { font-size: 20px; font-weight: 700; }
+    .result-count { font-size: 13px; color: var(--muted); }
+
+    /* Movie Grid */
+    .movie-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+      gap: 20px;
+    }
+    .movie-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      overflow: hidden;
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: transform 0.22s, border-color 0.22s, box-shadow 0.22s;
+      display: flex;
+      flex-direction: column;
+    }
+    .movie-card:hover {
+      transform: translateY(-5px);
+      border-color: rgba(229, 9, 20, 0.55);
+      box-shadow: 0 12px 24px rgba(0,0,0,0.35);
+    }
+    .poster-wrap {
+      position: relative;
+      aspect-ratio: 2 / 3;
+      background: #1b2030;
+      overflow: hidden;
+    }
+    .poster-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.3s;
+    }
+    .movie-card:hover .poster-wrap img { transform: scale(1.05); }
+    .card-badge {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+    .card-ep {
+      position: absolute;
+      bottom: 8px;
+      right: 8px;
+      background: rgba(11, 13, 20, 0.85);
+      color: #fff;
+      font-size: 11px;
+      padding: 3px 7px;
+      border-radius: 4px;
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+    .card-rating {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: rgba(11, 13, 20, 0.85);
+      color: var(--gold);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+    .card-body { padding: 12px; }
+    .card-title {
+      font-size: 15px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 2px;
+    }
+    .card-sub {
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Pagination */
+    .pagination {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 32px;
+    }
+    .page-btn {
+      min-width: 38px;
+      height: 38px;
+      padding: 0 12px;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .page-btn:hover:not(:disabled) { border-color: var(--accent); }
+    .page-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 700;
+    }
+    .page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* Watch View */
+    .hidden { display: none !important; }
+    .breadcrumb {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+    .breadcrumb a { color: var(--text); text-decoration: none; cursor: pointer; }
+    .breadcrumb a:hover { color: var(--accent); }
+
+    .player-shell {
       position: relative;
       width: 100%;
       padding-top: 56.25%;
       background: #000;
-      border-radius: 10px;
+      border-radius: 12px;
       overflow: hidden;
-      margin-bottom: 16px;
       border: 1px solid var(--border);
+      margin-bottom: 14px;
     }
-    .player-wrap iframe {
+    .player-shell iframe {
       position: absolute;
       inset: 0;
       width: 100%;
       height: 100%;
       border: 0;
     }
-    .card {
-      background: var(--card);
+    .player-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 18px;
-      margin-bottom: 16px;
+      padding: 12px 16px;
+      border-radius: var(--radius);
+      margin-bottom: 18px;
     }
-    .servers, .episodes {
+    .now-playing { font-size: 14px; font-weight: 600; }
+    .now-playing span { color: var(--accent); }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+    .panel-label {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    .server-list, .episode-list {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
-      margin-top: 10px;
     }
-    button {
-      background: #252a38;
+    .ep-btn {
+      min-width: 52px;
+      padding: 8px 12px;
+      background: #1d2232;
       color: var(--text);
       border: 1px solid var(--border);
-      padding: 8px 14px;
       border-radius: 6px;
+      font-size: 13px;
+      font-weight: 500;
       cursor: pointer;
-      font-size: 14px;
-      transition: 0.15s;
+      transition: all 0.15s;
     }
-    button:hover { border-color: var(--accent); }
-    button.active {
+    .ep-btn:hover { border-color: var(--accent); }
+    .ep-btn.active {
       background: var(--accent);
       border-color: var(--accent);
-      font-weight: 600;
+      color: #fff;
+      font-weight: 700;
     }
-    .ep-btn { min-width: 48px; text-align: center; }
-    .movie-info {
+
+    .detail-card {
       display: flex;
-      gap: 20px;
+      gap: 24px;
       flex-wrap: wrap;
     }
-    .poster {
-      width: 190px;
-      border-radius: 8px;
+    .detail-poster {
+      width: 210px;
+      border-radius: 10px;
       object-fit: cover;
       align-self: flex-start;
-    }
-    .details { flex: 1; min-width: 260px; }
-    .details h1 { font-size: 24px; margin-bottom: 4px; }
-    .origin { color: var(--muted); margin-bottom: 10px; font-size: 15px; }
-    .badges { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
-    .badge {
-      background: #252a38;
       border: 1px solid var(--border);
-      padding: 3px 9px;
+    }
+    .detail-info { flex: 1; min-width: 260px; }
+    .detail-info h2 { font-size: 26px; margin-bottom: 4px; }
+    .detail-origin { color: var(--muted); font-size: 15px; margin-bottom: 14px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 14px; }
+    .chip {
+      background: #1d2232;
+      border: 1px solid var(--border);
+      padding: 4px 10px;
       border-radius: 99px;
       font-size: 12px;
-      color: #cfd5e6;
+      color: #d6daea;
     }
-    .meta { font-size: 14px; color: var(--muted); margin-bottom: 6px; }
-    .meta strong { color: var(--text); }
-    .desc { margin-top: 10px; font-size: 14px; color: #d5d9e5; }
+    .meta-row { font-size: 14px; color: var(--muted); margin-bottom: 6px; }
+    .meta-row strong { color: var(--text); }
+    .detail-desc { margin-top: 12px; font-size: 14px; color: #cfd4e6; }
+
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--muted);
+      grid-column: 1 / -1;
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      text-align: center;
+      padding: 24px 20px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    @media (max-width: 640px) {
+      .hero-content { padding: 24px 20px; }
+      .movie-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+      .detail-poster { width: 140px; }
+    }
   </style>
 </head>
 <body>
-  <div class="container">
-    <div class="player-wrap">
-      <iframe id="player" allowfullscreen allow="autoplay; encrypted-media"></iframe>
-    </div>
 
-    <div class="card">
-      <div><strong>Chọn Server:</strong> <span id="nowPlaying" style="color:var(--muted); font-size:14px;"></span></div>
-      <div class="servers" id="serverList"></div>
-      <div style="margin-top:14px;"><strong>Danh sách tập:</strong></div>
-      <div class="episodes" id="episodeList"></div>
+  <header>
+    <div class="nav-container">
+      <div class="logo" onclick="goHome()">Cine<span>Hub</span></div>
+      <div class="search-box">
+        <svg viewBox="0 0 24 24"><path d="M10 2a8 8 0 105.293 14.293l4.707 4.707 1.414-1.414-4.707-4.707A8 8 0 0010 2zm0 2a6 6 0 110 12 6 6 0 010-12z"/></svg>
+        <input type="text" id="searchInput" placeholder="Tìm tên phim, diễn viên..." oninput="applyFilters()" />
+      </div>
     </div>
+  </header>
 
-    <div class="card movie-info" id="movieInfo">
-      Đang tải dữ liệu phim...
-    </div>
-  </div>
+  <main class="container">
+    <!-- HOME VIEW -->
+    <section id="homeView">
+      <div class="hero" id="heroBanner"></div>
+
+      <div class="filter-bar">
+        <div>
+          <span class="section-title">Danh Sách Phim</span>
+          <span class="result-count" id="resultCount"></span>
+        </div>
+        <div class="filter-group">
+          <select id="categoryFilter" onchange="applyFilters()">
+            <option value="">Tất cả thể loại</option>
+          </select>
+          <select id="countryFilter" onchange="applyFilters()">
+            <option value="">Tất cả quốc gia</option>
+          </select>
+          <select id="yearFilter" onchange="applyFilters()">
+            <option value="">Tất cả năm</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="movie-grid" id="movieGrid">
+        <div class="empty-state">Đang tải thư viện phim...</div>
+      </div>
+
+      <div class="pagination" id="pagination"></div>
+    </section>
+
+    <!-- WATCH VIEW -->
+    <section id="watchView" class="hidden">
+      <div class="breadcrumb">
+        <a onclick="goHome()">Trang chủ</a>
+        <span>/</span>
+        <span id="breadTitle">Đang xem</span>
+      </div>
+
+      <div class="player-shell">
+        <iframe id="playerFrame" allowfullscreen allow="autoplay; encrypted-media; picture-in-picture"></iframe>
+      </div>
+
+      <div class="player-toolbar">
+        <div class="now-playing" id="nowPlayingLabel">Đang tải...</div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn" id="prevEpBtn" onclick="stepEpisode(-1)">← Tập trước</button>
+          <button class="btn" id="nextEpBtn" onclick="stepEpisode(1)">Tập tiếp →</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-label">Chọn Server</div>
+        <div class="server-list" id="serverList"></div>
+        <div class="panel-label" style="margin-top:16px;">Danh Sách Tập</div>
+        <div class="episode-list" id="episodeList"></div>
+      </div>
+
+      <div class="panel detail-card" id="movieDetail"></div>
+    </section>
+  </main>
+
+  <footer>
+    CineHub — Giao diện tĩnh đọc dữ liệu từ <code>data.json</code> (NDJSON) trên GitHub Pages.
+  </footer>
 
   <script>
-    let allServers = [];
+    const PAGE_SIZE = 24;
+    let movies = [];
+    let filteredMovies = [];
+    let currentPage = 1;
+    let currentMovie = null;
     let currentServerIdx = 0;
-    let currentEpName = null;
+    let currentEpIdx = 0;
 
-    async function loadMovie() {
+    // 1. Tải dữ liệu từ data.json (hỗ trợ NDJSON: mỗi dòng 1 phim)
+    async function init() {
       try {
         const res = await fetch('./data.json');
-        const data = await res.json();
-        if (!data.status) throw new Error('Dữ liệu không hợp lệ');
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const text = await res.text();
 
-        const m = data.movie;
-        document.title = `${m.name} (${m.year})`;
-
-        // Render thông tin phim
-        const categories = (m.category || []).map(c => c.name).join(', ');
-        const countries = (m.country || []).map(c => c.name).join(', ');
-        const actors = (m.actor || []).join(', ');
-        const directors = (m.director || []).join(', ');
-
-        document.getElementById('movieInfo').innerHTML = `
-          <img class="poster" src="${m.poster_url}" alt="${m.name}" />
-          <div class="details">
-            <h1>${m.name}</h1>
-            <div class="origin">${m.origin_name} (${m.year})</div>
-            <div class="badges">
-              <span class="badge">${m.quality}</span>
-              <span class="badge">${m.lang}</span>
-              <span class="badge">${m.episode_current}</span>
-              <span class="badge">${m.time}</span>
-              <span class="badge">IMDb: ${m.imdb?.id || 'N/A'}</span>
-              <span class="badge">TMDb: ${m.tmdb?.vote_average || 'N/A'}</span>
-            </div>
-            <div class="meta"><strong>Thể loại:</strong> ${categories}</div>
-            <div class="meta"><strong>Quốc gia:</strong> ${countries}</div>
-            <div class="meta"><strong>Đạo diễn:</strong> ${directors}</div>
-            <div class="meta"><strong>Diễn viên:</strong> ${actors}</div>
-            <p class="desc">${m.content}</p>
-          </div>
-        `;
-
-        // Làm sạch tên server và sắp xếp lại số tập tăng dần
-        allServers = (data.episodes || []).map(srv => ({
-          name: srv.server_name.replace(/\s+/g, ' ').trim(),
-          data: [...srv.server_data].sort((a, b) => Number(a.name) - Number(b.name))
-        }));
-
-        renderServers();
-        if (allServers.length && allServers[0].data.length) {
-          selectServer(0);
+        let list = [];
+        try {
+          const parsed = JSON.parse(text);
+          list = Array.isArray(parsed) ? parsed : [parsed];
+        } catch {
+          const lines = text.split(/\r?\n/);
+          for (let i = 0; i < lines.length; i++) {
+            const line = lines[i].trim();
+            if (!line) continue;
+            try {
+              list.push(JSON.parse(line));
+            } catch (e) {
+              console.warn(`Bỏ qua dòng ${i + 1} lỗi JSON:`, e.message);
+            }
+          }
         }
+
+        movies = list
+          .filter(item => item && item.status !== false && item.movie)
+          .map(normalizeMovie);
+
+        if (!movies.length) {
+          document.getElementById('movieGrid').innerHTML =
+            '<div class="empty-state">Không có phim hợp lệ nào trong data.json.</div>';
+          return;
+        }
+
+        filteredMovies = [...movies];
+        populateFilters();
+        renderHero(movies[0]);
+        renderPage(1);
+
+        handleHash();
+        window.addEventListener('hashchange', handleHash);
       } catch (err) {
-        document.getElementById('movieInfo').textContent = 'Không tải được data.json: ' + err.message;
+        document.getElementById('movieGrid').innerHTML =
+          `<div class="empty-state">Lỗi tải <code>data.json</code>: ${err.message}</div>`;
       }
     }
 
+    // Chuẩn hóa tên server và sắp xếp lại số tập tăng dần
+    function normalizeMovie(item) {
+      const m = item.movie;
+      const servers = (item.episodes || []).map(srv => ({
+        name: (srv.server_name || 'Server').replace(/\s+/g, ' ').trim(),
+        data: [...(srv.server_data || [])].sort((a, b) => {
+          const na = parseFloat(a.name), nb = parseFloat(b.name);
+          if (!isNaN(na) && !isNaN(nb)) return na - nb;
+          return String(a.name).localeCompare(String(b.name));
+        })
+      }));
+      return { ...m, servers };
+    }
+
+    // 2. Tạo bộ lọc Thể loại / Quốc gia / Năm
+    function populateFilters() {
+      const cats = new Set();
+      const countries = new Set();
+      const years = new Set();
+
+      movies.forEach(m => {
+        (m.category || []).forEach(c => cats.add(c.name));
+        (m.country || []).forEach(c => countries.add(c.name));
+        if (m.year) years.add(String(m.year));
+      });
+
+      fillSelect('categoryFilter', [...cats].sort());
+      fillSelect('countryFilter', [...countries].sort());
+      fillSelect('yearFilter', [...years].sort((a, b) => b - a));
+    }
+
+    function fillSelect(id, values) {
+      const sel = document.getElementById(id);
+      values.forEach(v => {
+        const opt = document.createElement('option');
+        opt.value = v;
+        opt.textContent = v;
+        sel.appendChild(opt);
+      });
+    }
+
+    // 3. Render Hero Banner
+    function renderHero(m) {
+      const hero = document.getElementById('heroBanner');
+      hero.style.backgroundImage = `url('${m.thumb_url || m.poster_url}')`;
+      hero.innerHTML = `
+        <div class="hero-content">
+          <div class="hero-tag">Nổi bật • ${m.quality || 'HD'}</div>
+          <h1>${m.name}</h1>
+          <div class="origin">${m.origin_name || ''} (${m.year || ''}) • ${m.episode_current || ''}</div>
+          <p>${m.content || ''}</p>
+          <button class="btn btn-primary" onclick="openMovie('${m.slug}')">▶ Xem ngay</button>
+        </div>
+      `;
+    }
+
+    // 4. Lọc & tìm kiếm
+    function applyFilters() {
+      if (!document.getElementById('watchView').classList.contains('hidden')) {
+        goHome();
+      }
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const cat = document.getElementById('categoryFilter').value;
+      const country = document.getElementById('countryFilter').value;
+      const year = document.getElementById('yearFilter').value;
+
+      filteredMovies = movies.filter(m => {
+        const matchQ = !q ||
+          (m.name || '').toLowerCase().includes(q) ||
+          (m.origin_name || '').toLowerCase().includes(q) ||
+          (m.actor || []).some(a => a.toLowerCase().includes(q));
+        const matchCat = !cat || (m.category || []).some(c => c.name === cat);
+        const matchCountry = !country || (m.country || []).some(c => c.name === country);
+        const matchYear = !year || String(m.year) === year;
+        return matchQ && matchCat && matchCountry && matchYear;
+      });
+
+      renderPage(1);
+    }
+
+    // 5. Render theo trang + nút phân trang
+    function renderPage(page) {
+      const total = filteredMovies.length;
+      const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+      currentPage = Math.min(Math.max(1, page), totalPages);
+
+      const start = (currentPage - 1) * PAGE_SIZE;
+      const slice = filteredMovies.slice(start, start + PAGE_SIZE);
+
+      document.getElementById('resultCount').textContent = ` (${total} phim)`;
+      const grid = document.getElementById('movieGrid');
+
+      if (!slice.length) {
+        grid.innerHTML = '<div class="empty-state">Không tìm thấy phim phù hợp.</div>';
+        document.getElementById('pagination').innerHTML = '';
+        return;
+      }
+
+      grid.innerHTML = slice.map(m => {
+        const rating = m.tmdb?.vote_average ? `★ ${m.tmdb.vote_average}` : '';
+        return `
+          <div class="movie-card" onclick="openMovie('${m.slug}')">
+            <div class="poster-wrap">
+              <img src="${m.poster_url}" alt="${m.name}" loading="lazy" />
+              <span class="card-badge">${m.quality || 'HD'}</span>
+              ${rating ? `<span class="card-rating">${rating}</span>` : ''}
+              <span class="card-ep">${m.episode_current || m.time || ''}</span>
+            </div>
+            <div class="card-body">
+              <div class="card-title" title="${m.name}">${m.name}</div>
+              <div class="card-sub">${m.origin_name || ''} • ${m.year || ''}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      renderPagination(totalPages);
+    }
+
+    function renderPagination(totalPages) {
+      const el = document.getElementById('pagination');
+      if (totalPages <= 1) { el.innerHTML = ''; return; }
+
+      let html = `<button class="page-btn" ${currentPage <= 1 ? 'disabled' : ''} onclick="goPage(${currentPage - 1})">‹</button>`;
+      const start = Math.max(1, currentPage - 2);
+      const end = Math.min(totalPages, currentPage + 2);
+
+      if (start > 1) html += `<button class="page-btn" onclick="goPage(1)">1</button>`;
+      if (start > 2) html += `<span style="color:var(--muted)">...</span>`;
+
+      for (let i = start; i <= end; i++) {
+        html += `<button class="page-btn ${i === currentPage ? 'active' : ''}" onclick="goPage(${i})">${i}</button>`;
+      }
+
+      if (end < totalPages - 1) html += `<span style="color:var(--muted)">...</span>`;
+      if (end < totalPages) html += `<button class="page-btn" onclick="goPage(${totalPages})">${totalPages}</button>`;
+
+      html += `<button class="page-btn" ${currentPage >= totalPages ? 'disabled' : ''} onclick="goPage(${currentPage + 1})">›</button>`;
+      el.innerHTML = html;
+    }
+
+    function goPage(p) {
+      renderPage(p);
+      window.scrollTo({ top: document.getElementById('movieGrid').offsetTop - 90, behavior: 'smooth' });
+    }
+
+    // 6. Điều hướng giữa Trang chủ & Trang xem phim
+    function openMovie(slug) {
+      location.hash = `#/phim/${slug}`;
+    }
+
+    function goHome() {
+      document.getElementById('playerFrame').src = '';
+      document.getElementById('watchView').classList.add('hidden');
+      document.getElementById('homeView').classList.remove('hidden');
+      document.title = 'CineHub — Xem Phim Trực Tuyến';
+      if (location.hash) history.pushState('', document.title, window.location.pathname + window.location.search);
+    }
+
+    function handleHash() {
+      const m = location.hash.match(/^#\/phim\/(.+)$/);
+      if (!m) { goHome(); return; }
+      const slug = decodeURIComponent(m[1]);
+      const found = movies.find(item => item.slug === slug);
+      if (found) showWatchView(found);
+    }
+
+    // 7. Trang xem phim
+    function showWatchView(movie) {
+      currentMovie = movie;
+      document.title = `${movie.name} (${movie.year}) — CineHub`;
+      document.getElementById('homeView').classList.add('hidden');
+      document.getElementById('watchView').classList.remove('hidden');
+      document.getElementById('breadTitle').textContent = movie.name;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+
+      const saved = JSON.parse(localStorage.getItem(`watch_${movie.slug}`) || '{}');
+      currentServerIdx = Math.min(saved.serverIdx || 0, Math.max(movie.servers.length - 1, 0));
+      const srv = movie.servers[currentServerIdx];
+      currentEpIdx = srv ? Math.min(saved.epIdx || 0, Math.max(srv.data.length - 1, 0)) : 0;
+
+      renderServers();
+      renderDetail(movie);
+      if (srv && srv.data.length) playEpisode(currentEpIdx);
+    }
+
     function renderServers() {
-      const el = document.getElementById('serverList');
-      el.innerHTML = allServers.map((s, i) => `
-        <button class="${i === currentServerIdx ? 'active' : ''}" onclick="selectServer(${i})">
+      document.getElementById('serverList').innerHTML = currentMovie.servers.map((s, i) => `
+        <button class="ep-btn ${i === currentServerIdx ? 'active' : ''}" onclick="switchServer(${i})">
           ${s.name}
         </button>
       `).join('');
     }
 
-    function selectServer(idx) {
+    function switchServer(idx) {
+      const currentName = currentMovie.servers[currentServerIdx]?.data[currentEpIdx]?.name;
       currentServerIdx = idx;
+      const newData = currentMovie.servers[idx]?.data || [];
+      const matchIdx = newData.findIndex(e => e.name === currentName);
+      currentEpIdx = matchIdx >= 0 ? matchIdx : 0;
       renderServers();
-      const srv = allServers[idx];
-      // Giữ nguyên tập đang xem nếu server mới có tập đó
-      const targetEp = srv.data.find(e => e.name === currentEpName) || srv.data[0];
-      playEpisode(targetEp);
+      playEpisode(currentEpIdx);
     }
 
-    function playEpisode(ep) {
-      currentEpName = ep.name;
-      document.getElementById('player').src = ep.link_embed;
-      document.getElementById('nowPlaying').textContent =
-        `— Đang phát: ${allServers[currentServerIdx].name} | Tập ${ep.name}`;
+    function playEpisode(idx) {
+      const srv = currentMovie.servers[currentServerIdx];
+      if (!srv || !srv.data[idx]) return;
+      currentEpIdx = idx;
+      const ep = srv.data[idx];
 
-      const el = document.getElementById('episodeList');
-      el.innerHTML = allServers[currentServerIdx].data.map(item => `
-        <button
-          class="ep-btn ${item.name === currentEpName ? 'active' : ''}"
-          onclick='playEpisode(${JSON.stringify(item)})'
-        >
+      document.getElementById('playerFrame').src = ep.link_embed;
+      document.getElementById('nowPlayingLabel').innerHTML =
+        `${currentMovie.name} — <span>${srv.name} • Tập ${ep.name}</span>`;
+
+      document.getElementById('prevEpBtn').disabled = idx <= 0;
+      document.getElementById('nextEpBtn').disabled = idx >= srv.data.length - 1;
+
+      document.getElementById('episodeList').innerHTML = srv.data.map((item, i) => `
+        <button class="ep-btn ${i === idx ? 'active' : ''}" onclick="playEpisode(${i})">
           ${item.name}
         </button>
       `).join('');
+
+      localStorage.setItem(`watch_${currentMovie.slug}`, JSON.stringify({
+        serverIdx: currentServerIdx,
+        epIdx: currentEpIdx
+      }));
     }
 
-    loadMovie();
+    function stepEpisode(delta) {
+      playEpisode(currentEpIdx + delta);
+    }
+
+    function renderDetail(m) {
+      const categories = (m.category || []).map(c => c.name).join(', ');
+      const countries = (m.country || []).map(c => c.name).join(', ');
+      const actors = (m.actor || []).join(', ');
+      const directors = (m.director || []).join(', ');
+
+      document.getElementById('movieDetail').innerHTML = `
+        <img class="detail-poster" src="${m.poster_url}" alt="${m.name}" />
+        <div class="detail-info">
+          <h2>${m.name}</h2>
+          <div class="detail-origin">${m.origin_name || ''} (${m.year || ''})</div>
+          <div class="chips">
+            <span class="chip">${m.quality || 'HD'}</span>
+            <span class="chip">${m.lang || ''}</span>
+            <span class="chip">${m.episode_current || ''}</span>
+            <span class="chip">${m.time || ''}</span>
+            ${m.imdb?.id ? `<span class="chip">IMDb: ${m.imdb.id}</span>` : ''}
+            ${m.tmdb?.vote_average ? `<span class="chip">TMDb: ★ ${m.tmdb.vote_average}</span>` : ''}
+          </div>
+          <div class="meta-row"><strong>Thể loại:</strong> ${categories || 'Đang cập nhật'}</div>
+          <div class="meta-row"><strong>Quốc gia:</strong> ${countries || 'Đang cập nhật'}</div>
+          <div class="meta-row"><strong>Đạo diễn:</strong> ${directors || 'Đang cập nhật'}</div>
+          <div class="meta-row"><strong>Diễn viên:</strong> ${actors || 'Đang cập nhật'}</div>
+          <p class="detail-desc">${m.content || ''}</p>
+        </div>
+      `;
+    }
+
+    init();
   </script>
 </body>
 </html>
